@@ -1,0 +1,32 @@
+# vespucci-site
+
+Website for Vespucci, at vespuc.ci.
+
+> Discovery is not enough.
+
+This is a clean-slate rebuild. Only three things carry over: the motto, the signature colour `#290197`, and the aesthetic (renaissance editorial modernism, with Renaissance cartography and engraving as a way of thinking, not decoration). Brand and philosophy docs live outside this repo.
+
+## Stack
+
+- Astro 7, static output, zero JS by default. Pages and layout use Astro components; interactive case-study demos are React islands (`client:visible`).
+- Plain CSS with custom properties and Astro scoped styles. No Tailwind.
+- Content: MDX in the repo, content collections with Zod schemas. No CMS.
+- Images go through `astro:assets`, so a missing file fails the build.
+- Hosting: Cloudflare Pages, deploying `main`. Contact at launch is a `mailto:` link.
+
+## Type safety
+
+- `astro/tsconfigs/strictest`, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature` and `noImplicitOverride`.
+- `astro check` runs on TypeScript 6. It does not support TypeScript 7 yet, so keep `typescript@^6` until it does.
+- ESLint: `typescript-eslint` strict-type-checked and stylistic-type-checked, plus `eslint-plugin-astro`. Rules are type-aware inside `.astro` files too. Warnings fail the run.
+- All external data (frontmatter, env, JSON) is parsed with Zod at build time. No unchecked casts.
+
+## Scripts
+
+```sh
+bun install
+bun run dev      # local dev server
+bun run verify   # check + lint + build (same as CI)
+```
+
+CI (`.github/workflows/ci.yml`) runs check, lint and build on every PR and every push to `main`.

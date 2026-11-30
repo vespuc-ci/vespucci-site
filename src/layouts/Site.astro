@@ -1,0 +1,32 @@
+---
+import '../styles/site.css';
+import ThemeSwitch from '../components/ThemeSwitch.astro';
+import { existsSync } from 'node:fs';
+interface Props { title: string; description?: string; noindex?: boolean }
+const {
+  title,
+  description = 'Vespucci is an independent studio for product, design and software. Discovery is not enough — we build what comes after.',
+  noindex = false,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Drop public/og.png (1200×630) in and the image tags appear on the next build.
+const ogImage = existsSync('public/og.png') ? new URL('/og.png', Astro.site).href : undefined;
+// Cloudflare Web Analytics (public token). Only Workers Builds' production build of main
+// gets the beacon, so preview branches and local builds stay out of the stats.
+const analyticsToken = process.env['WORKERS_CI_BRANCH'] === 'main' ? '99b8c8475326497a874af80faeeb9c70' : undefined;
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="color-scheme" content="light dark"/><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"/>
+<title>{title}</title><meta name="description" content={description}/>
+{noindex ? <meta name="robots" content="noindex"/> : <link rel="canonical" href={canonical}/>}
+<meta property="og:type" content="website"/><meta property="og:site_name" content="Vespucci"/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/>
+{ogImage && <><meta property="og:image" content={ogImage}/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/></>}
+<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'}/>
+{analyticsToken && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>}
+<script is:inline>
+  try {
+    const saved = localStorage.getItem('vespucci.theme');
+    if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+  } catch { /* Storage is optional. */ }
+</script></head>
+<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/">vespucci<span>.</span></a><span class="label">Independent studio</span><ThemeSwitch /></header><main id="main"><slot/></main><footer><span>Vespucci</span><span>Product, design &amp; software</span></footer></body></html>

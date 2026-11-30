@@ -1,0 +1,261 @@
+---
+import { Picture } from 'astro:assets';
+import vespucci from '../../assets/vespucci.webp';
+import { grid, land, viewBox } from './chart';
+
+// Both layers share one markup so text and portrait line up to the pixel.
+// The top layer is the real page; the bottom one is a decorative,
+// colour-inverted copy revealed through a circular lens that follows the cursor.
+const layers = ['top', 'bottom'] as const;
+---
+<section class="hero" aria-labelledby="motto" data-hero>
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <filter id="hero-duotone" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".33 .33 .33 0 0  .33 .33 .33 0 0  .33 .33 .33 0 0  0 0 0 1 0" />
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues=".098 .098 .47 .839 .839" />
+        <feFuncG type="table" tableValues=".106 .106 .55 .996 .996" />
+        <feFuncB type="table" tableValues=".086 .086 .25 .408 .408" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+  {layers.map((layer) => {
+    const revealed = layer === 'bottom';
+    return (
+      <div class={`layer ${layer}`} aria-hidden={revealed ? 'true' : undefined} inert={revealed}>
+        <div class="chart">
+          <div class="map" data-map={revealed ? undefined : ''}>
+          <svg viewBox={viewBox} aria-hidden="true" focusable="false">
+            {revealed && (
+              <defs>
+                <pattern id="hero-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+                  <path d="M0 0V7" />
+                </pattern>
+              </defs>
+            )}
+            <path class="grid" d={grid} />
+            {revealed && <path class="land" d={land} />}
+          </svg>
+          <span class="label place">{revealed ? 'Mundus Novus · 1503' : 'Terra incognita'}</span>
+          </div>
+        </div>
+
+        {/* object-fit: cover on a square → rendered side = max(box width, box height). Box height is the
+            hero's min-height (clamp(34rem, 100svh - 6rem, 60rem)); on mobile the box is 60% of it. */}
+        <Picture
+          class="portrait"
+          src={vespucci}
+          formats={['avif']}
+          fallbackFormat="webp"
+          widths={[800, 1000, 1200, 1600, 2000]}
+          quality={50}
+          sizes="(max-width: 650px) max(60vw, 20.4rem, 60vh - 3.6rem), max(55vw, min(100vh - 6rem, 60rem))"
+          alt={revealed ? '' : 'Engraved portrait of Amerigo Vespucci'}
+          loading="eager"
+          fetchpriority={revealed ? 'auto' : 'high'}
+        />
+
+        <div class="copy">
+          {revealed
+            ? <p class="title">Discovery is <em>not enough.</em></p>
+            : <h1 class="title" id="motto">Discovery is <em>not enough.</em></h1>}
+        </div>
+      </div>
+    );
+  })}
+</section>
+
+<style>
+  /* Registered so the lens radius can transition (custom props don't animate otherwise). */
+  @property --r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+  .hero {
+    --pad: clamp(1.25rem, 6vw, 8rem);
+    --lens: clamp(6.5rem, 13vw, 11rem);
+    --x: 22%;
+    --y: 45%;
+    --r: 0px;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0;
+    /* Full bleed: cancel body's inline padding. */
+    width: auto;
+    margin-inline: calc(var(--pad) * -1);
+    min-height: clamp(34rem, calc(100svh - 6rem), 60rem);
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: pan-y;
+    isolation: isolate;
+  }
+  .hero.lensing { --r: var(--lens); }
+
+  /* ---- Layers ---- */
+  .layer {
+    grid-area: 1 / 1;
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: inherit;
+    isolation: isolate; /* keep each layer's z-indexes inside the layer */
+  }
+  .bottom {
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+    filter: invert(1);
+    clip-path: circle(var(--r) at var(--x) var(--y));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bottom { transition: --r 520ms cubic-bezier(.22, 1, .36, 1); }
+  }
+
+  /* ---- Chart: blank graticule on top, the Americas underneath ---- */
+  .chart {
+    position: absolute;
+    left: var(--pad);
+    top: 6%;
+    bottom: 6%;
+    width: min(42%, 34rem);
+    display: grid;
+    place-items: center;
+    container-type: size;
+  }
+  /* Box locked to the map's aspect ratio so label percentages are map coordinates. */
+  .map {
+    position: relative;
+    width: min(100cqw, 100cqh * 1000 / 1145);
+    aspect-ratio: 1000 / 1145;
+  }
+  .map svg { width: 100%; height: 100%; overflow: visible; }
+  .grid { fill: none; stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .top .grid { stroke-dasharray: 2 6; }
+  .land {
+    fill: url(#hero-hatch);
+    stroke: var(--primary);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  pattern path { stroke: var(--primary); stroke-width: 1.1; }
+  /* Each layer labels a different patch of ocean so the lens never splices the two. */
+  .place {
+    position: absolute;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+  .top .place { top: 30%; left: 6%; }       /* North Pacific */
+  .bottom .place { top: 41%; right: -10%; } /* North Atlantic */
+
+  /* ---- Portrait ---- */
+  .portrait {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: min(55%, 100%);
+    max-width: none;
+    object-fit: cover;
+    object-position: 60% 30%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 42%), linear-gradient(to top, transparent, #000 28%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 42%), linear-gradient(to top, transparent, #000 28%);
+    mask-composite: intersect;
+  }
+  /* The asset is baked in brand violet; dark theme re-tones it (keeping light/shade) to paper → lime. */
+  :global(:root[data-theme='dark']) .portrait { filter: url(#hero-duotone); }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .portrait { filter: url(#hero-duotone); }
+  }
+  .defs { position: absolute; width: 0; height: 0; }
+
+  /* ---- Copy ---- */
+  .copy {
+    position: relative;
+    z-index: 1;
+    min-height: inherit;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 1.2rem;
+    padding: var(--pad);
+    padding-block: clamp(2.5rem, 8vh, 6rem);
+  }
+  .title {
+    font-size: clamp(3.8rem, 8.6vw, 10rem);
+    font-weight: 400;
+    line-height: .96;
+    letter-spacing: -.065em;
+    margin: 0;
+    max-width: 11ch;
+  }
+
+  @media (max-width: 650px) {
+    .hero { --lens: 5.5rem; }
+    .chart { left: 0; width: 64%; top: 3%; bottom: 36%; }
+    .portrait {
+      width: 60%;
+      height: 60%;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 60%), linear-gradient(to top, transparent, #000 35%);
+      mask-image: linear-gradient(to right, transparent, #000 60%), linear-gradient(to top, transparent, #000 35%);
+    }
+    .place { display: none; } /* No open ocean for a label at this map size. */
+  }
+</style>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const chart = hero?.querySelector<HTMLElement>('[data-map]');
+  if (hero && chart) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const coarse = matchMedia('(hover: none)');
+    let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
+
+    const paint = () => {
+      hero.style.setProperty('--x', `${x}px`);
+      hero.style.setProperty('--y', `${y}px`);
+    };
+    // Ease the lens toward the pointer; snap when motion is reduced.
+    const step = () => {
+      const k = reduce.matches ? 1 : 0.22;
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      paint();
+      frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(step) : 0;
+    };
+    const aim = (px: number, py: number, jump = false) => {
+      tx = px; ty = py;
+      if (jump) { x = px; y = py; paint(); }
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    // Rest position on touch screens: centred over the Americas.
+    const park = () => {
+      const h = hero.getBoundingClientRect();
+      const c = chart.getBoundingClientRect();
+      aim(c.left - h.left + c.width * 0.5, c.top - h.top + c.height * 0.42, !hero.classList.contains('lensing'));
+      hero.classList.add('lensing');
+    };
+
+    hero.addEventListener('pointermove', (e) => {
+      const h = hero.getBoundingClientRect();
+      const first = !hero.classList.contains('lensing');
+      hero.classList.add('lensing');
+      aim(e.clientX - h.left, e.clientY - h.top, first);
+    });
+    hero.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') hero.classList.remove('lensing');
+      else park();
+    });
+    hero.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') park(); });
+    hero.addEventListener('pointercancel', park);
+
+    const sync = () => {
+      if (coarse.matches) park();
+      else hero.classList.remove('lensing');
+    };
+    coarse.addEventListener('change', sync);
+    addEventListener('resize', () => { if (coarse.matches) park(); });
+    sync();
+  }
+</script>

@@ -1,0 +1,31 @@
+/*
+ * The three button roles every demo shares. Primary: the one action that drives the demo (at most one per demo).
+ * Secondary: supporting actions. Toggle: a Secondary that carries aria-pressed and turns primary when pressed.
+ * Theme tokens only, so light (indigo primary) and dark (lime primary) both work.
+ */
+.button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: .5rem .85rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: .8rem/1.3 ui-monospace, monospace;
+  text-align: left;
+  cursor: pointer;
+}
+.button:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--ink); }
+.button:disabled, .button[aria-disabled="true"] { cursor: default; opacity: .5; }
+.button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.primary { border-color: var(--primary); background: var(--primary); color: var(--paper); font-weight: 700; }
+.primary:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--primary) 82%, var(--ink));
+  background: color-mix(in srgb, var(--primary) 82%, var(--ink));
+}
+
+.button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .button { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+}

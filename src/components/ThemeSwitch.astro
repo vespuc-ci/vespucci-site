@@ -1,0 +1,29 @@
+<button id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false" data-pending>
+  <span aria-hidden="true"></span>
+</button>
+<style>
+  /* Reserve the switch's space before the script runs; `hidden` would shift the header when it appears. */
+  button[data-pending] { visibility:hidden; }
+  button { background:transparent; color:var(--primary); border:0; padding:0; min-width:44px; min-height:44px; cursor:pointer; }
+  span { display:block; width:40px; padding:3px; border:1px solid currentColor; border-radius:20px; }
+  span::before { content:''; display:block; width:14px; height:14px; border-radius:50%; background:currentColor; }
+  [aria-checked=true] span::before { margin-left:auto; }
+</style>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#theme-switch');
+  if (button) {
+    const root = document.documentElement;
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const isDark = () => root.dataset['theme'] ? root.dataset['theme'] === 'dark' : system.matches;
+    const sync = () => button.setAttribute('aria-checked', String(isDark()));
+    sync();
+    button.removeAttribute('data-pending');
+    system.addEventListener('change', sync);
+    button.addEventListener('click', () => {
+      const theme = isDark() ? 'light' : 'dark';
+      root.dataset['theme'] = theme;
+      sync();
+      try { localStorage.setItem('vespucci.theme', theme); } catch { /* Keep the in-page choice. */ }
+    });
+  }
+</script>

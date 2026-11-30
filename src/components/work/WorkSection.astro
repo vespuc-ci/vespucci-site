@@ -1,0 +1,14 @@
+---
+import DecisionPanel from './DecisionPanel';
+import { projects } from './content';
+---
+<section class="work" aria-labelledby="work-title">
+  <h2 id="work-title">Four products we built.</h2>
+  <p class="intro">Two enterprise consoles, the analytics SDK behind one of them, and a 3D home planner we built end to end. Each one starts with what it does; the tabs let you try the parts that make it work. Client code stays under NDA, so the demos rebuild the real behaviour with sample data.</p>
+  {projects.map((project) => <DecisionPanel client:visible project={project.id} />)}
+</section>
+<style>
+  .work { display: block; padding-block: 4rem; border-top: 1px solid var(--rule); }
+  h2 { margin: 0 0 1rem; font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 400; line-height: 1.05; }
+  .intro { margin: 0 0 2.5rem; max-width: 40rem; line-height: 1.5; }
+</style>

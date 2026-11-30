@@ -1,0 +1,81 @@
+/*
+ * Scoped readout stage. site.css styles bare `figure` and `svg` for the hero;
+ * every figure/svg here resets those.
+ */
+/* Fills the fixed-height Demo stage: widgets on top, the city map takes the rest. */
+.stage { position: relative; height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); container-type: size; font: .76rem/1.5 ui-monospace, monospace; color: var(--ink); }
+.stage p { margin: 0; }
+.caps { text-transform: uppercase; letter-spacing: .1em; }
+
+.stage .head { padding-top: .6rem; margin-bottom: .75rem; border-top: 1px solid var(--rule); }
+.countdown { position: relative; height: 1px; margin-bottom: -1px; background: var(--primary); transform-origin: left; transform: scaleX(0); visibility: hidden; }
+
+.widgets { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: .75rem; min-height: 0; }
+@container (min-width: 560px) { .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); } }
+.widget { border: 1px solid var(--rule); padding: .75rem; min-width: 0; display: grid; align-content: start; gap: .5rem; }
+.wh { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.wh h4 { margin: 0; font: inherit; }
+.big { font: 400 clamp(2rem, 4vw, 2.6rem)/1.1 Georgia, serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.data { display: grid; gap: .5rem; }
+/* One column: the number sits beside its history so the map keeps some height. */
+@container (max-width: 559.98px) { .sessions { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: .75rem; } }
+
+.hist, .donut { margin: 0; width: auto; justify-self: stretch; color: inherit; }
+.hist svg, .donut svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bar { fill: var(--primary); fill-opacity: .4; }
+.bar.now { fill-opacity: 1; }
+.base { stroke: var(--ink); stroke-opacity: .5; stroke-width: 1; }
+
+.mix { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .75rem; align-items: center; }
+.ring { fill: none; stroke: var(--rule); }
+.slice { fill: none; stroke: var(--primary); }
+.centre { fill: var(--ink); font: 400 10px Georgia, serif; font-variant-numeric: tabular-nums; }
+.unit { fill: var(--ink); fill-opacity: .75; font: 3.4px ui-monospace, monospace; letter-spacing: .04em; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; font-size: .7rem; white-space: nowrap; }
+.legend li { display: grid; grid-template-columns: .7rem minmax(0, 1fr) 2.2rem; gap: .4rem; align-items: center; }
+.legend li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+.sw { width: .7rem; height: .7rem; background: var(--primary); }
+.pct { text-align: right; font-variant-numeric: tabular-nums; }
+.o1 { opacity: 1; stroke-opacity: 1; }
+.o2 { opacity: .82; stroke-opacity: .82; }
+.o3 { opacity: .66; stroke-opacity: .66; }
+.o4 { opacity: .52; stroke-opacity: .52; }
+.o5 { opacity: .4; stroke-opacity: .4; }
+.o6 { opacity: .28; stroke-opacity: .28; }
+.o7 { opacity: .16; stroke-opacity: .16; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* City map: full row under the widgets, as tall as the slot leaves. */
+@container (min-width: 560px) { .wide { grid-column: 1 / -1; } }
+.map { margin: 0; width: auto; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); color: inherit; }
+.map svg { display: block; box-sizing: border-box; width: 100%; height: 100%; max-width: none; border: 1px solid var(--rule); overflow: hidden; }
+.streets path { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+.streets .avenue { stroke-width: 2.4; }
+.park { fill: var(--rule); fill-opacity: .35; }
+.river { fill: none; stroke: var(--rule); stroke-width: 5; stroke-opacity: .7; stroke-linecap: round; }
+.marker { stroke: var(--primary); stroke-width: 1; }
+.pin[data-platform="web"] .marker { fill: var(--primary); }
+.pin[data-platform="ios"] .marker { fill: var(--paper); stroke-width: 1.4; }
+.ping { fill: none; stroke: var(--primary); stroke-width: .6; opacity: 0; }
+.pin[data-event="app crash"] .marker { stroke-dasharray: 1.4 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-status="live"] .countdown { visibility: visible; animation: fill 2s linear forwards; }
+  .bar { transition: transform .25s ease-out; }
+  .slice { transition: stroke-dasharray .25s ease-out, stroke-dashoffset .25s ease-out; }
+  .pin { transform-box: view-box; animation: pin var(--life) ease-in forwards; }
+  .ping { animation: ping .7s ease-out; }
+}
+@keyframes pin {
+  0% { transform: translateY(-6px) scale(.4); opacity: 0; }
+  6% { transform: none; opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: none; opacity: 0; }
+}
+@keyframes ping { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 420px) {
+  .mix { grid-template-columns: 4.5rem minmax(0, 1fr); }
+}

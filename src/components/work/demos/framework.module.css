@@ -1,0 +1,87 @@
+/* Build & publish flow for the any-framework demo. */
+
+.wrap { position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+/* The core node carries its own Build & publish button; the bus starts at its bottom edge. */
+.core { position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .9rem; width: fit-content; min-width: 15rem; max-width: 100%; padding: .45rem .5rem .45rem 1.5rem; font-size: .9rem; }
+
+.label { position: relative; z-index: 1; }
+
+/* A primary tint fills the outlined core while it builds; the primary label stays legible on it. */
+.bar { position: absolute; inset: 0 auto 0 0; width: 0; z-index: 0; background: color-mix(in srgb, var(--primary) 22%, var(--paper)); }
+.core[data-phase="distribute"] .bar { width: 100%; }
+
+/* Layout only: the kit primary role supplies colour, border, height and font. The core's caps don't carry over. */
+.build { position: relative; z-index: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; }
+
+.grains { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.grain {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+.nodeDone { position: relative; }
+.tick {
+  position: absolute;
+  top: -.5rem;
+  right: -.45rem;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--paper);
+  font: 700 .68rem/1 ui-monospace, monospace;
+}
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@container (max-width: 26rem) {
+  .core { min-width: 0; width: 100%; padding-left: .8rem; }
+}
+/* Keep label and button on one line in the narrowest column. */
+@container (max-width: 20rem) {
+  .core { gap: .5rem; padding-left: .6rem; font-size: .78rem; letter-spacing: .06em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .build.pulse { animation: build-pulse 1.6s ease-in-out infinite; }
+  .core[data-phase="build"] .bar { animation: build-grow .7s linear both; }
+  .nodeDone { animation: node-flash .6s ease-out; }
+  .tick { animation: tick-pop .26s ease-out both; }
+  .core[data-phase="distribute"] .bar { animation: build-fade 1.4s ease-in both; }
+}
+
+@keyframes build-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--primary); }
+  50% { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px transparent; }
+}
+
+@keyframes build-grow {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+@keyframes node-flash {
+  0% {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 35%, transparent);
+  }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
+@keyframes build-fade { to { opacity: 0; } }
+
+@keyframes tick-pop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}

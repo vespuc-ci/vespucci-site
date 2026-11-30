@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vespucci-site",
+  "compatibility_date": "2026-11-30",
+  // Assets-only Worker: no script, so every request is a free static-asset request.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [{ "pattern": "vespuc.ci", "custom_domain": true }],
+  // workers.dev stays on so non-production branches get preview URLs.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Required by `wrangler preview` (non-production branch builds). No vars or bindings,
+  // so Previews need no settings of their own.
+  "previews": {}
+}
