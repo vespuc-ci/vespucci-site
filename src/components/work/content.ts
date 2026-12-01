@@ -11,7 +11,13 @@ export type DemoId =
   | 'one-scene'
   | 'open-house';
 
-export type ProjectId = 'tenant-console' | 'analytics-sdk' | 'geo-bi' | 'room-designer';
+export type ProjectId =
+  | 'tenant-console'
+  | 'analytics-sdk'
+  | 'geo-bi'
+  | 'card-platform'
+  | 'patient-console'
+  | 'room-designer';
 
 /** One tab: the only part of a project row that changes when the tab changes. */
 export interface Feature {
@@ -30,7 +36,8 @@ export interface Project {
   readonly headline: string;
   readonly summary: string;
   readonly facts: readonly string[];
-  readonly features: readonly [Feature, ...Feature[]];
+  /** May be empty: the row then renders as a header only, no tabs. Demos to come. */
+  readonly features: readonly Feature[];
 }
 
 export const projects: readonly Project[] = [
@@ -106,7 +113,7 @@ export const projects: readonly Project[] = [
     facts: [
       'Connects PostgreSQL, Samba, Kafka and S3 sources',
       'Vector-tile maps with data-driven colour and 3D height',
-      'Typed API clients generated from 10 OpenAPI specs',
+      'Presenter mode for the control-room screen',
     ],
     features: [
       {
@@ -136,6 +143,33 @@ export const projects: readonly Project[] = [
     ],
   },
   {
+    id: 'card-platform',
+    name: 'Fundraising card platform',
+    label: 'Fundraising card platform · Payments & wallets · Full stack',
+    headline: 'Sell a discount card in a minute, use it for a year.',
+    summary:
+      "Schools and clubs raise money by selling discount cards that local merchants honour. Supporters buy through a seller's link, the card lands in Apple or Google Wallet, and merchants scan it at the till. We built all of it, and organisations, sellers, merchants and cardholders use it every day.",
+    facts: [
+      'Payment to wallet pass in one flow',
+      'Cards in Apple and Google Wallet stay up to date after changes',
+      'A dashboard for each role: organisers, sellers, merchants, cardholders',
+    ],
+    features: [],
+  },
+  {
+    id: 'patient-console',
+    name: 'Patient retention console',
+    label: 'Patient retention console · Hearing care · Full stack',
+    headline: 'Every morning, the patients worth a call.',
+    summary:
+      "Hearing-aid clinics lose patients quietly: a missed follow-up, a warranty running out, a device sent back. The console pulls each clinic's records together, flags who needs attention today, and gives staff one view of every patient. We built all of it, and clinic staff use it every day.",
+    facts: [
+      'Daily worklists: follow-ups, warranties ending, likely returns',
+      "Each patient's history and next step, summarised by AI",
+    ],
+    features: [],
+  },
+  {
     id: 'room-designer',
     name: 'Room Designer',
     label: 'Room Designer · 2D/3D home planner · Full stack',
@@ -145,7 +179,7 @@ export const projects: readonly Project[] = [
     facts: [
       '2D plan editor and 3D walkthrough in the browser',
       'Live visits over WebSockets through private share links',
-      '33 architecture decision records, 114 test files',
+      'Visitors need only a link, no account',
     ],
     features: [
       {
