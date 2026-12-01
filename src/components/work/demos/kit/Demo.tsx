@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import type { Log } from './log';
-import b from './button.module.css';
-import s from './Demo.module.css';
+import type { ReactNode } from "react";
+import type { Log } from "./log";
+import b from "./button.module.css";
+import s from "./Demo.module.css";
 
 interface DemoProps {
   readonly stage: ReactNode;
@@ -17,12 +17,18 @@ interface DemoProps {
  */
 export function Demo({ stage, controls, log }: DemoProps) {
   return (
-    <div className={s['demo']}>
-      <div className={s['stage']}>{stage}</div>
-      {controls !== undefined && <div className={s['controls']} role="group" aria-label="Controls">{controls}</div>}
+    <div className={s["demo"]}>
+      <div className={s["stage"]}>{stage}</div>
+      {controls !== undefined && (
+        <div className={s["controls"]} role="group" aria-label="Controls">
+          {controls}
+        </div>
+      )}
       {log !== undefined && (
-        <div className={s['log']} aria-live="polite" aria-label="Log">
-          {log.lines.map((line) => <p key={line.id}>{line.text}</p>)}
+        <div className={s["log"]} aria-live="polite" aria-label="Log">
+          {log.lines.map(line => (
+            <p key={line.id}>{line.text}</p>
+          ))}
         </div>
       )}
     </div>
@@ -30,11 +36,11 @@ export function Demo({ stage, controls, log }: DemoProps) {
 }
 
 /** Primary drives the demo (at most one per demo); secondary supports it. A `pressed` button is a toggle. */
-export type ButtonVariant = 'primary' | 'secondary';
+export type ButtonVariant = "primary" | "secondary";
 
 /** Class names for a button role, for demos whose buttons live inside the stage rather than in <Button>. */
-export function buttonClass(variant: ButtonVariant = 'secondary'): string {
-  return variant === 'primary' ? `${b['button'] ?? ''} ${b['primary'] ?? ''}` : (b['button'] ?? '');
+export function buttonClass(variant: ButtonVariant = "secondary"): string {
+  return variant === "primary" ? `${b["button"] ?? ""} ${b["primary"] ?? ""}` : (b["button"] ?? "");
 }
 
 interface ButtonProps {
@@ -65,21 +71,16 @@ interface ToggleProps<T extends string | number> {
 export function Toggle<T extends string | number>({ label, options, value, onToggle, disabled }: ToggleProps<T>) {
   const next = options[(options.indexOf(value) + 1) % options.length] ?? options[0];
   return (
-    <button
-      type="button"
-      className={buttonClass()}
-      onClick={onToggle}
-      disabled={disabled}
-    >
+    <button type="button" className={buttonClass()} onClick={onToggle} disabled={disabled}>
       {/* Visible text stays the accessible name (WCAG 2.5.3); the state rides along as hidden text. */}
-      {label}:{' '}
+      {label}:{" "}
       {options.map((option, index) => (
         <span key={option}>
-          {index > 0 && ' | '}
-          <span className={option === value ? s['on'] : undefined}>{option}</span>
+          {index > 0 && " | "}
+          <span className={option === value ? s["on"] : undefined}>{option}</span>
         </span>
       ))}
-      <span className={s['sr']}>{`. Now ${String(value)}, switch to ${String(next)}.`}</span>
+      <span className={s["sr"]}>{`. Now ${String(value)}, switch to ${String(next)}.`}</span>
     </button>
   );
 }

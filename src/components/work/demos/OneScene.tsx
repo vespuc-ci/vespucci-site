@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, Demo } from './kit/Demo';
-import stage from './kit/stage.module.css';
-import s from './OneScene.module.css';
+import { useEffect, useRef, useState } from "react";
+import { Button, Demo } from "./kit/Demo";
+import stage from "./kit/stage.module.css";
+import s from "./OneScene.module.css";
 
 type Point = readonly [number, number];
 /** Notch cut out of one corner of the room's bounding box: [width, depth] in cm; [0, 0] = no notch. */
@@ -40,10 +40,18 @@ export function outline(room: Room): ReadonlyArray<Point> {
   const x1 = ox + room.w;
   const y1 = oy + room.d;
   return [
-    [ox, oy + tl[1]], [ox + tl[0], oy + tl[1]], [ox + tl[0], oy],
-    [x1 - tr[0], oy], [x1 - tr[0], oy + tr[1]], [x1, oy + tr[1]],
-    [x1, y1 - br[1]], [x1 - br[0], y1 - br[1]], [x1 - br[0], y1],
-    [ox + bl[0], y1], [ox + bl[0], y1 - bl[1]], [ox, y1 - bl[1]],
+    [ox, oy + tl[1]],
+    [ox + tl[0], oy + tl[1]],
+    [ox + tl[0], oy],
+    [x1 - tr[0], oy],
+    [x1 - tr[0], oy + tr[1]],
+    [x1, oy + tr[1]],
+    [x1, y1 - br[1]],
+    [x1 - br[0], y1 - br[1]],
+    [x1 - br[0], y1],
+    [ox + bl[0], y1],
+    [ox + bl[0], y1 - bl[1]],
+    [ox, y1 - bl[1]],
   ];
 }
 
@@ -62,7 +70,7 @@ function notchRects(room: Room): ReadonlyArray<Rect> {
     { x: ox + room.w - tr[0], y: oy, w: tr[0], d: tr[1] },
     { x: ox + room.w - br[0], y: oy + room.d - br[1], w: br[0], d: br[1] },
     { x: ox, y: oy + room.d - bl[1], w: bl[0], d: bl[1] },
-  ].filter((rect) => rect.w > 0 && rect.d > 0);
+  ].filter(rect => rect.w > 0 && rect.d > 0);
 }
 
 const overlaps = (a: Rect, b: Rect, gap: number) =>
@@ -75,13 +83,13 @@ function insideRoom(rect: Rect, room: Room, margin: number): boolean {
     rect.y >= oy + margin &&
     rect.x + rect.w <= ox + room.w - margin &&
     rect.y + rect.d <= oy + room.d - margin &&
-    notchRects(room).every((notch) => !overlaps(rect, notch, margin))
+    notchRects(room).every(notch => !overlaps(rect, notch, margin))
   );
 }
 
 /* ───────────── Furniture: boxes in local cm, centred on the piece, backrest towards -y ───────────── */
 
-type Tone = 'flat' | 'soft' | 'solid';
+type Tone = "flat" | "soft" | "solid";
 
 interface Part extends Rect {
   readonly z0: number;
@@ -100,17 +108,53 @@ interface Piece {
   readonly parts: ReadonlyArray<Part>;
 }
 
-const box = (w: number, d: number, z0: number, z1: number, tone: Tone, y = -d / 2): Part => ({ x: -w / 2, y, w, d, z0, z1, tone });
+const box = (w: number, d: number, z0: number, z1: number, tone: Tone, y = -d / 2): Part => ({
+  x: -w / 2,
+  y,
+  w,
+  d,
+  z0,
+  z1,
+  tone,
+});
 
 /** In furnishing order. */
 const FURNITURE: ReadonlyArray<Piece> = [
-  { name: 'rug', w: 200, d: 140, wall: false, floor: true, parts: [box(200, 140, 0, 1, 'flat')] },
-  { name: 'sofa', w: 200, d: 90, wall: true, floor: false, parts: [box(200, 90, 0, 45, 'soft'), box(200, 20, 45, 85, 'solid', -45)] },
-  { name: 'TV stand', w: 150, d: 40, wall: true, floor: false, parts: [box(150, 40, 0, 45, 'soft'), box(120, 6, 45, 95, 'solid', -15)] },
-  { name: 'coffee table', w: 110, d: 60, wall: false, floor: false, parts: [box(110, 60, 0, 40, 'soft')] },
-  { name: 'armchair', w: 90, d: 85, wall: false, floor: false, parts: [box(90, 85, 0, 42, 'soft'), box(90, 18, 42, 80, 'solid', -42.5)] },
-  { name: 'bookshelf', w: 100, d: 35, wall: true, floor: false, parts: [box(100, 35, 0, 95, 'soft')] },
-  { name: 'plant', w: 45, d: 45, wall: false, floor: false, parts: [box(36, 36, 0, 35, 'solid'), box(45, 45, 35, 80, 'soft')] },
+  { name: "rug", w: 200, d: 140, wall: false, floor: true, parts: [box(200, 140, 0, 1, "flat")] },
+  {
+    name: "sofa",
+    w: 200,
+    d: 90,
+    wall: true,
+    floor: false,
+    parts: [box(200, 90, 0, 45, "soft"), box(200, 20, 45, 85, "solid", -45)],
+  },
+  {
+    name: "TV stand",
+    w: 150,
+    d: 40,
+    wall: true,
+    floor: false,
+    parts: [box(150, 40, 0, 45, "soft"), box(120, 6, 45, 95, "solid", -15)],
+  },
+  { name: "coffee table", w: 110, d: 60, wall: false, floor: false, parts: [box(110, 60, 0, 40, "soft")] },
+  {
+    name: "armchair",
+    w: 90,
+    d: 85,
+    wall: false,
+    floor: false,
+    parts: [box(90, 85, 0, 42, "soft"), box(90, 18, 42, 80, "solid", -42.5)],
+  },
+  { name: "bookshelf", w: 100, d: 35, wall: true, floor: false, parts: [box(100, 35, 0, 95, "soft")] },
+  {
+    name: "plant",
+    w: 45,
+    d: 45,
+    wall: false,
+    floor: false,
+    parts: [box(36, 36, 0, 35, "solid"), box(45, 45, 35, 80, "soft")],
+  },
 ];
 
 type Angle = 0 | 90 | 180 | 270;
@@ -162,46 +206,74 @@ export function randomRoom(rand: () => number): Room {
 export function place(rand: () => number, room: Room): ReadonlyArray<Placement | null> {
   const [ox, oy] = origin(room);
   const placed: Array<Rect> = [];
-  const free = (piece: Piece, rect: Rect) => piece.floor || placed.every((other) => !overlaps(rect, other, CLEARANCE));
-  return FURNITURE.map((piece) => {
+  const free = (piece: Piece, rect: Rect) => piece.floor || placed.every(other => !overlaps(rect, other, CLEARANCE));
+  return FURNITURE.map(piece => {
     const margin = piece.floor ? 30 : MARGIN;
     for (let attempt = 0; attempt < 300; attempt++) {
       const angle = ANGLES[Math.floor(rand() * 4)] ?? 0;
       const turned = angle % 180 !== 0;
       const w = turned ? piece.d : piece.w;
       const d = turned ? piece.w : piece.d;
-      if (room.w - 2 * margin < w || room.d - 2 * margin < d) {continue;}
-      let rect: Rect = { x: ox + margin + rand() * (room.w - 2 * margin - w), y: oy + margin + rand() * (room.d - 2 * margin - d), w, d };
-      if (!insideRoom(rect, room, margin) || !free(piece, rect)) {continue;}
+      if (room.w - 2 * margin < w || room.d - 2 * margin < d) {
+        continue;
+      }
+      let rect: Rect = {
+        x: ox + margin + rand() * (room.w - 2 * margin - w),
+        y: oy + margin + rand() * (room.d - 2 * margin - d),
+        w,
+        d,
+      };
+      if (!insideRoom(rect, room, margin) || !free(piece, rect)) {
+        continue;
+      }
       if (piece.wall) {
         const [dx, dy] = BACK[angle];
         for (const step of [10, 1]) {
           for (let i = 0; i < 100; i++) {
             const next = { ...rect, x: rect.x + dx * step, y: rect.y + dy * step };
-            if (!insideRoom(next, room, margin) || !free(piece, next)) {break;}
+            if (!insideRoom(next, room, margin) || !free(piece, next)) {
+              break;
+            }
             rect = next;
           }
         }
         /* Stopped by another piece rather than a wall: try again. */
-        if (insideRoom({ ...rect, x: rect.x + dx, y: rect.y + dy }, room, margin)) {continue;}
+        if (insideRoom({ ...rect, x: rect.x + dx, y: rect.y + dy }, room, margin)) {
+          continue;
+        }
       }
-      if (!piece.floor) {placed.push(rect);}
+      if (!piece.floor) {
+        placed.push(rect);
+      }
       return { x: rect.x + w / 2, y: rect.y + d / 2, angle };
     }
     return null;
   });
 }
 
-const INITIAL_ROOM: Room = { w: 500, d: 400, notches: [[0, 0], [0, 0], [200, 150], [0, 0]] };
+const INITIAL_ROOM: Room = {
+  w: 500,
+  d: 400,
+  notches: [
+    [0, 0],
+    [0, 0],
+    [200, 150],
+    [0, 0],
+  ],
+};
 const INITIAL_LAYOUT: Layout = { room: INITIAL_ROOM, placements: place(mulberry32(7), INITIAL_ROOM) };
 
 export function shapeName(room: Room): string {
-  const cut = room.notches.map((notch) => notch[0] > 0);
+  const cut = room.notches.map(notch => notch[0] > 0);
   const count = cut.filter(Boolean).length;
-  if (count === 0) {return 'rectangular';}
-  if (count === 1) {return 'L-shaped';}
+  if (count === 0) {
+    return "rectangular";
+  }
+  if (count === 1) {
+    return "L-shaped";
+  }
   const adjacent = cut.some((on, index) => on && cut[(index + 1) % 4]);
-  return adjacent ? 'T-shaped' : 'Z-shaped';
+  return adjacent ? "T-shaped" : "Z-shaped";
 }
 
 /* ───────────── Frames: the one tweened scene both views draw every tick ───────────── */
@@ -242,7 +314,8 @@ function targetFrame(layout: Layout, furnished: boolean, from: Frame): Frame {
 const INITIAL_FRAME = targetFrame(INITIAL_LAYOUT, false, { room: INITIAL_ROOM, pieces: [] });
 
 const ease = (t: number) => 1 - (1 - t) ** 3;
-const progress = (elapsed: number, duration: number) => (duration <= 0 ? 1 : ease(Math.min(1, Math.max(0, elapsed / duration))));
+const progress = (elapsed: number, duration: number) =>
+  duration <= 0 ? 1 : ease(Math.min(1, Math.max(0, elapsed / duration)));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const turn = (from: number, to: number) => ((((to - from) % 360) + 540) % 360) - 180;
 const lerpNotch = (a: Notch, b: Notch, t: number): Notch => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
@@ -279,39 +352,61 @@ function corners(part: Part, frame: PieceFrame, scale = 1): ReadonlyArray<Point>
   const rad = (frame.angle * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-  const local: ReadonlyArray<Point> = [[part.x, part.y], [part.x + part.w, part.y], [part.x + part.w, part.y + part.d], [part.x, part.y + part.d]];
-  return local.map(([px, py]) => [frame.x + (px * cos - py * sin) * scale, frame.y + (px * sin + py * cos) * scale] as const);
+  const local: ReadonlyArray<Point> = [
+    [part.x, part.y],
+    [part.x + part.w, part.y],
+    [part.x + part.w, part.y + part.d],
+    [part.x, part.y + part.d],
+  ];
+  return local.map(
+    ([px, py]) => [frame.x + (px * cos - py * sin) * scale, frame.y + (px * sin + py * cos) * scale] as const
+  );
 }
 
 /* ───────────── Renderers ───────────── */
 
 const STYLE: Record<Tone, { readonly fill: string; readonly stroke: string }> = {
-  flat: { fill: 'color-mix(in srgb, var(--primary) 10%, var(--paper))', stroke: 'var(--primary)' },
-  soft: { fill: 'color-mix(in srgb, var(--primary) 25%, var(--paper))', stroke: 'var(--primary)' },
-  solid: { fill: 'var(--primary)', stroke: 'var(--primary)' },
+  flat: { fill: "color-mix(in srgb, var(--primary) 10%, var(--paper))", stroke: "var(--primary)" },
+  soft: { fill: "color-mix(in srgb, var(--primary) 25%, var(--paper))", stroke: "var(--primary)" },
+  solid: { fill: "var(--primary)", stroke: "var(--primary)" },
 };
-const floorStyle = { fill: 'color-mix(in srgb, var(--rule) 30%, var(--paper))' };
+const floorStyle = { fill: "color-mix(in srgb, var(--rule) 30%, var(--paper))" };
 const opacity = (p: number) => Math.min(1, p * 2);
 
 function Plan({ frame }: { readonly frame: Frame }) {
   const points = outline(frame.room);
   return (
-    <svg className={s['figure']} viewBox="-20 -20 600 460" aria-hidden="true">
-      <polygon points={points.map((p) => p.join(',')).join(' ')} style={floorStyle} />
+    <svg className={s["figure"]} viewBox="-20 -20 600 460" aria-hidden="true">
+      <polygon points={points.map(p => p.join(",")).join(" ")} style={floorStyle} />
       {walls(points).map(([a, b], index) => (
-        <line key={index} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} style={{ stroke: 'var(--ink)', strokeWidth: 6, strokeLinecap: 'square' }} />
+        <line
+          key={index}
+          x1={a[0]}
+          y1={a[1]}
+          x2={b[0]}
+          y2={b[1]}
+          style={{ stroke: "var(--ink)", strokeWidth: 6, strokeLinecap: "square" }}
+        />
       ))}
       {FURNITURE.map((piece, index) => {
         const pf = frame.pieces[index];
-        if (!pf || pf.p <= 0) {return null;}
+        if (!pf || pf.p <= 0) {
+          return null;
+        }
         const scale = 1 + 0.3 * (1 - pf.p);
         return (
           <g key={piece.name} opacity={opacity(pf.p)}>
             {piece.parts.map((part, partIndex) => (
               <polygon
                 key={partIndex}
-                points={corners(part, pf, scale).map((p) => p.join(',')).join(' ')}
-                style={{ ...STYLE[part.tone], strokeWidth: 2, strokeDasharray: part.tone === 'flat' ? '6 4' : undefined }}
+                points={corners(part, pf, scale)
+                  .map(p => p.join(","))
+                  .join(" ")}
+                style={{
+                  ...STYLE[part.tone],
+                  strokeWidth: 2,
+                  strokeDasharray: part.tone === "flat" ? "6 4" : undefined,
+                }}
               />
             ))}
           </g>
@@ -324,7 +419,8 @@ function Plan({ frame }: { readonly frame: Frame }) {
 const K = 0.3;
 const COS = Math.cos(Math.PI / 6);
 const SIN = 0.5;
-const iso = (x: number, y: number, z: number) => `${((x - y) * COS * K).toFixed(1)},${((x + y) * SIN * K - z * K).toFixed(1)}`;
+const iso = (x: number, y: number, z: number) =>
+  `${((x - y) * COS * K).toFixed(1)},${((x + y) * SIN * K - z * K).toFixed(1)}`;
 
 /** Visible side faces (outward normal towards the viewer at +x +y) and the top of one part. */
 function Solid({ part, frame }: { readonly part: Part; readonly frame: PieceFrame }) {
@@ -337,13 +433,15 @@ function Solid({ part, frame }: { readonly part: Part; readonly frame: PieceFram
     const b = c[(index + 1) % 4] ?? a;
     /* Outward normal of a clockwise edge a→b is (b.y − a.y, a.x − b.x). */
     if (b[1] - a[1] + (a[0] - b[0]) > 0.001) {
-      faces.push([iso(a[0], a[1], z1), iso(b[0], b[1], z1), iso(b[0], b[1], z0), iso(a[0], a[1], z0)].join(' '));
+      faces.push([iso(a[0], a[1], z1), iso(b[0], b[1], z1), iso(b[0], b[1], z0), iso(a[0], a[1], z0)].join(" "));
     }
   });
-  faces.push(c.map(([x, y]) => iso(x, y, z1)).join(' '));
+  faces.push(c.map(([x, y]) => iso(x, y, z1)).join(" "));
   return (
     <g opacity={opacity(frame.p)}>
-      {faces.map((face, index) => <polygon key={index} points={face} style={{ ...STYLE[part.tone], strokeWidth: 0.75 }} />)}
+      {faces.map((face, index) => (
+        <polygon key={index} points={face} style={{ ...STYLE[part.tone], strokeWidth: 0.75 }} />
+      ))}
     </g>
   );
 }
@@ -353,38 +451,85 @@ function Walkthrough({ frame }: { readonly frame: Frame }) {
   /* Painter's order: floor pieces, then back to front by piece centre, then bottom to top within a piece. */
   const solids = FURNITURE.flatMap((piece, index) => {
     const pf = frame.pieces[index];
-    if (!pf || pf.p <= 0) {return [];}
-    return piece.parts.map((part, partIndex) => ({ key: `${piece.name}-${String(partIndex)}`, part, pf, floor: piece.floor }));
-  }).sort((a, b) => Number(!a.floor) - Number(!b.floor) || a.pf.x + a.pf.y - (b.pf.x + b.pf.y) || a.part.z0 - b.part.z0);
+    if (!pf || pf.p <= 0) {
+      return [];
+    }
+    return piece.parts.map((part, partIndex) => ({
+      key: `${piece.name}-${String(partIndex)}`,
+      part,
+      pf,
+      floor: piece.floor,
+    }));
+  }).sort(
+    (a, b) => Number(!a.floor) - Number(!b.floor) || a.pf.x + a.pf.y - (b.pf.x + b.pf.y) || a.part.z0 - b.part.z0
+  );
   return (
-    <svg className={s['figure']} viewBox="-114 -36 264 188" aria-hidden="true">
-      <polygon points={points.map(([x, y]) => iso(x, y, 0)).join(' ')} style={floorStyle} />
+    <svg className={s["figure"]} viewBox="-114 -36 264 188" aria-hidden="true">
+      <polygon points={points.map(([x, y]) => iso(x, y, 0)).join(" ")} style={floorStyle} />
       {walls(points).map(([a, b], index) => (
         <polygon
           key={index}
-          points={[iso(a[0], a[1], 0), iso(b[0], b[1], 0), iso(b[0], b[1], WALL_HEIGHT), iso(a[0], a[1], WALL_HEIGHT)].join(' ')}
-          style={{ fill: 'var(--rule)', fillOpacity: 0.3, stroke: 'var(--ink)', strokeWidth: 0.75 }}
+          points={[
+            iso(a[0], a[1], 0),
+            iso(b[0], b[1], 0),
+            iso(b[0], b[1], WALL_HEIGHT),
+            iso(a[0], a[1], WALL_HEIGHT),
+          ].join(" ")}
+          style={{ fill: "var(--rule)", fillOpacity: 0.3, stroke: "var(--ink)", strokeWidth: 0.75 }}
         />
       ))}
-      {solids.map(({ key, part, pf }) => <Solid key={key} part={part} frame={pf} />)}
+      {solids.map(({ key, part, pf }) => (
+        <Solid key={key} part={part} frame={pf} />
+      ))}
     </svg>
   );
 }
 
 const PIPS: Record<number, ReadonlyArray<Point>> = {
   1: [[8, 8]],
-  2: [[4.5, 4.5], [11.5, 11.5]],
-  3: [[4.5, 4.5], [8, 8], [11.5, 11.5]],
-  4: [[4.5, 4.5], [11.5, 4.5], [4.5, 11.5], [11.5, 11.5]],
-  5: [[4.5, 4.5], [11.5, 4.5], [8, 8], [4.5, 11.5], [11.5, 11.5]],
-  6: [[4.5, 4.5], [11.5, 4.5], [4.5, 8], [11.5, 8], [4.5, 11.5], [11.5, 11.5]],
+  2: [
+    [4.5, 4.5],
+    [11.5, 11.5],
+  ],
+  3: [
+    [4.5, 4.5],
+    [8, 8],
+    [11.5, 11.5],
+  ],
+  4: [
+    [4.5, 4.5],
+    [11.5, 4.5],
+    [4.5, 11.5],
+    [11.5, 11.5],
+  ],
+  5: [
+    [4.5, 4.5],
+    [11.5, 4.5],
+    [8, 8],
+    [4.5, 11.5],
+    [11.5, 11.5],
+  ],
+  6: [
+    [4.5, 4.5],
+    [11.5, 4.5],
+    [4.5, 8],
+    [11.5, 8],
+    [4.5, 11.5],
+    [11.5, 11.5],
+  ],
 };
 
 function Dice({ face, rolled }: { readonly face: number; readonly rolled: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" className={[s['dice'], rolled ? s['rolled'] : undefined].filter(Boolean).join(' ')} aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      className={[s["dice"], rolled ? s["rolled"] : undefined].filter(Boolean).join(" ")}
+      aria-hidden="true"
+    >
       <rect x="1" y="1" width="14" height="14" rx="3" />
-      {(PIPS[face] ?? []).map(([cx, cy]) => <circle key={`${String(cx)}-${String(cy)}`} cx={cx} cy={cy} r="1.35" />)}
+      {(PIPS[face] ?? []).map(([cx, cy]) => (
+        <circle key={`${String(cx)}-${String(cy)}`} cx={cx} cy={cy} r="1.35" />
+      ))}
     </svg>
   );
 }
@@ -398,13 +543,15 @@ export function OneScene() {
   const [frame, setFrame] = useState(INITIAL_FRAME);
   const [face, setFace] = useState(5);
   const [rolls, setRolls] = useState(0);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState("");
   const current = useRef(INITIAL_FRAME);
   const raf = useRef(0);
 
   useEffect(() => {
     setReady(true);
-    return () => { cancelAnimationFrame(raf.current); };
+    return () => {
+      cancelAnimationFrame(raf.current);
+    };
   }, []);
 
   /* Both views render the same tweened frame, so they can't drift apart mid-animation. */
@@ -415,7 +562,7 @@ export function OneScene() {
       current.current = next;
       setFrame(next);
     };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show(to);
       return;
     }
@@ -424,7 +571,9 @@ export function OneScene() {
     const tick = (now: number) => {
       const elapsed = now - start;
       show(elapsed >= total ? to : mix(from, to, elapsed, timing));
-      if (elapsed < total) {raf.current = requestAnimationFrame(tick);}
+      if (elapsed < total) {
+        raf.current = requestAnimationFrame(tick);
+      }
     };
     raf.current = requestAnimationFrame(tick);
   };
@@ -433,7 +582,11 @@ export function OneScene() {
     const next = !furnished;
     setFurnished(next);
     animate(targetFrame(layout, next, current.current), FURNISH);
-    setAnnouncement(next ? `Furnished: ${String(placedCount(layout))} pieces placed in the plan and the walkthrough.` : 'Room cleared in both views.');
+    setAnnouncement(
+      next
+        ? `Furnished: ${String(placedCount(layout))} pieces placed in the plan and the walkthrough.`
+        : "Room cleared in both views."
+    );
   };
 
   const shuffle = () => {
@@ -442,32 +595,38 @@ export function OneScene() {
     const next: Layout = { room, placements: place(rand, room) };
     setLayout(next);
     animate(targetFrame(next, furnished, current.current), SHUFFLE);
-    setFace((previous) => ((previous + Math.floor(Math.random() * 5)) % 6) + 1);
-    setRolls((count) => count + 1);
-    setAnnouncement(`New ${shapeName(room)} room${furnished ? `, ${String(placedCount(next))} pieces rearranged` : ''}. Both views updated.`);
+    setFace(previous => ((previous + Math.floor(Math.random() * 5)) % 6) + 1);
+    setRolls(count => count + 1);
+    setAnnouncement(
+      `New ${shapeName(room)} room${furnished ? `, ${String(placedCount(next))} pieces rearranged` : ""}. Both views updated.`
+    );
   };
 
   const stageContent = (
     <>
-      <div className={s['views']}>
-        <div className={`${stage['card'] ?? ''} ${s['card'] ?? ''}`}>
+      <div className={s["views"]}>
+        <div className={`${stage["card"] ?? ""} ${s["card"] ?? ""}`}>
           <h4>Plan · 2D</h4>
           <Plan frame={frame} />
         </div>
-        <div className={`${stage['card'] ?? ''} ${s['card'] ?? ''}`}>
+        <div className={`${stage["card"] ?? ""} ${s["card"] ?? ""}`}>
           <h4>Walkthrough · 3D</h4>
           <Walkthrough frame={frame} />
         </div>
       </div>
-      <p className={s['sr']} aria-live="polite">{announcement}</p>
+      <p className={s["sr"]} aria-live="polite">
+        {announcement}
+      </p>
     </>
   );
 
   const controls = (
     <>
-      <Button variant="primary" onClick={toggleFurnish} disabled={!ready}>{furnished ? 'Clear room' : 'Furnish'}</Button>
+      <Button variant="primary" onClick={toggleFurnish} disabled={!ready}>
+        {furnished ? "Clear room" : "Furnish"}
+      </Button>
       <Button variant="secondary" onClick={shuffle} disabled={!ready}>
-        <span className={s['label']}>
+        <span className={s["label"]}>
           <Dice key={rolls} face={face} rolled={rolls > 0} />
           Shuffle
         </span>

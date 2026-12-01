@@ -6,7 +6,7 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
   },
   "routes": [{ "pattern": "vespuc.ci", "custom_domain": true }],
   // workers.dev stays on so non-production branches get preview URLs.
@@ -14,5 +14,5 @@
   "preview_urls": true,
   // Required by `wrangler preview` (non-production branch builds). No vars or bindings,
   // so Previews need no settings of their own.
-  "previews": {}
+  "previews": {},
 }

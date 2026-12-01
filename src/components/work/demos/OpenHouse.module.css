@@ -1,5 +1,11 @@
 /* Open house: a top-down room where illustrative visitors wander in, react and leave. */
-.house { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: .75rem; height: 100%; min-height: 0; }
+.house {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 0;
+}
 
 .room {
   position: relative;
@@ -7,137 +13,372 @@
   container-type: size;
   --u: min(1cqw, 1.6cqh);
   min-height: 0;
-  margin: .25rem .25rem 1rem;
+  margin: 0.25rem 0.25rem 1rem;
   border: 2px solid var(--ink);
 }
-.rug { position: absolute; inset: 30% 30% 26%; border: 1px dashed var(--rule); }
+.rug {
+  position: absolute;
+  inset: 30% 30% 26%;
+  border: 1px dashed var(--rule);
+}
 .window {
-  position: absolute; top: -4px; left: 62%; width: 14%; height: 6px;
-  border-block: 1px solid var(--ink); background: var(--paper);
+  position: absolute;
+  top: -4px;
+  left: 62%;
+  width: 14%;
+  height: 6px;
+  border-block: 1px solid var(--ink);
+  background: var(--paper);
 }
 .door {
-  position: absolute; bottom: -2px; left: 72%; width: 12%; aspect-ratio: 1;
+  position: absolute;
+  bottom: -2px;
+  left: 72%;
+  width: 12%;
+  aspect-ratio: 1;
   border-left: 1px solid var(--ink);
   border-top: 1px dashed var(--rule);
   border-right: 1px dashed var(--rule);
   border-top-right-radius: 100%;
 }
 /* The gap in the wall the visitors come through. */
-.door::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--paper); }
+.door::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--paper);
+}
 
 .piece {
-  position: absolute; z-index: 1;
-  left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); translate: -50% -50%;
-  display: grid; place-items: center;
-  min-width: 44px; min-height: 44px; padding: 0;
-  border: 0; border-radius: 50%; background: none; cursor: pointer;
-  font-size: clamp(1.3rem, calc(4.6 * var(--u)), 2.6rem); line-height: 1;
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  font-size: clamp(1.3rem, calc(4.6 * var(--u)), 2.6rem);
+  line-height: 1;
 }
-.piece:disabled { cursor: default; }
-.piece:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
-.piece[data-target] { outline: 1px dashed var(--primary); outline-offset: 2px; }
-.glyph { display: block; }
+.piece:disabled {
+  cursor: default;
+}
+.piece:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+}
+.piece[data-target] {
+  outline: 1px dashed var(--primary);
+  outline-offset: 2px;
+}
+.glyph {
+  display: block;
+}
 
 .visitor {
-  position: absolute; z-index: 2; width: 0; height: 0;
-  left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
   pointer-events: none;
 }
-.visitor[data-saying] { z-index: 3; }
-.person { position: absolute; left: 0; top: 0; }
+.visitor[data-saying] {
+  z-index: 3;
+}
+.person {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
 .avatar {
   --size: clamp(26px, calc(4 * var(--u)), 40px);
-  position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size);
-  display: grid; place-items: center; border-radius: 50%;
-  background: var(--primary); color: var(--paper);
+  position: absolute;
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--paper);
   box-shadow: 0 0 0 2px var(--paper);
-  font: 700 clamp(.72rem, calc(1.5 * var(--u)), .95rem)/1 ui-monospace, monospace;
+  font:
+    700 clamp(0.72rem, calc(1.5 * var(--u)), 0.95rem)/1 ui-monospace,
+    monospace;
 }
-.visitor[data-tint="1"] .avatar { background: var(--ink); }
+.visitor[data-tint="1"] .avatar {
+  background: var(--ink);
+}
 .name {
-  position: absolute; top: clamp(16px, calc(2.4 * var(--u)), 24px); left: 0; translate: -50% 0;
-  padding: 0 .2rem; background: var(--paper); color: var(--ink);
-  font: clamp(.62rem, calc(1.2 * var(--u)), .78rem)/1.3 ui-monospace, monospace; white-space: nowrap;
+  position: absolute;
+  top: clamp(16px, calc(2.4 * var(--u)), 24px);
+  left: 0;
+  translate: -50% 0;
+  padding: 0 0.2rem;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    clamp(0.62rem, calc(1.2 * var(--u)), 0.78rem)/1.3 ui-monospace,
+    monospace;
+  white-space: nowrap;
 }
 
 .bubble {
-  position: absolute; bottom: clamp(20px, calc(2.8 * var(--u)), 28px); left: 0; translate: -50% 0;
-  padding: .3rem .55rem; border: 1px solid var(--ink); border-radius: .75rem;
-  background: var(--paper); color: var(--ink);
-  font: clamp(.72rem, calc(1.7 * var(--u)), 1rem)/1.2 ui-monospace, monospace; white-space: nowrap;
+  position: absolute;
+  bottom: clamp(20px, calc(2.8 * var(--u)), 28px);
+  left: 0;
+  translate: -50% 0;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    clamp(0.72rem, calc(1.7 * var(--u)), 1rem)/1.2 ui-monospace,
+    monospace;
+  white-space: nowrap;
   transform-origin: 50% 100%;
 }
 .bubble::after {
-  content: ""; position: absolute; top: 100%; left: 50%; width: 7px; height: 7px;
-  border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: var(--paper);
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper);
   transform: translate(-50%, -3.5px) rotate(45deg);
 }
-.bubble[data-align="start"] { translate: -14px 0; transform-origin: 14px 100%; }
-.bubble[data-align="start"]::after { left: 14px; }
-.bubble[data-align="end"] { translate: calc(-100% + 14px) 0; transform-origin: calc(100% - 14px) 100%; }
-.bubble[data-align="end"]::after { left: calc(100% - 14px); }
+.bubble[data-align="start"] {
+  translate: -14px 0;
+  transform-origin: 14px 100%;
+}
+.bubble[data-align="start"]::after {
+  left: 14px;
+}
+.bubble[data-align="end"] {
+  translate: calc(-100% + 14px) 0;
+  transform-origin: calc(100% - 14px) 100%;
+}
+.bubble[data-align="end"]::after {
+  left: calc(100% - 14px);
+}
 
 .float {
-  position: absolute; z-index: 4; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%);
-  translate: -50% -100%; font-size: clamp(1.1rem, calc(3 * var(--u)), 1.8rem); pointer-events: none; opacity: 0;
+  position: absolute;
+  z-index: 4;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  translate: -50% -100%;
+  font-size: clamp(1.1rem, calc(3 * var(--u)), 1.8rem);
+  pointer-events: none;
+  opacity: 0;
 }
 
-.inbox { display: flex; align-items: center; gap: .5rem; min-height: 2rem; }
-.chips { display: flex; flex-wrap: wrap; min-width: 0; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-.chip {
-  display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .55rem;
-  border: 1px solid var(--rule); border-radius: 999px;
-  font: .8rem/1.2 ui-monospace, monospace; font-variant-numeric: tabular-nums;
+.inbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
 }
-.count { display: inline-block; }
-.note { margin-left: auto; font: .68rem/1.3 ui-monospace, monospace; opacity: .7; }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font:
+    0.8rem/1.2 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.count {
+  display: inline-block;
+}
+.note {
+  margin-left: auto;
+  font:
+    0.68rem/1.3 ui-monospace,
+    monospace;
+  opacity: 0.7;
+}
 
 @media (max-width: 480px) {
-  .bubble { padding: .25rem .45rem; }
+  .bubble {
+    padding: 0.25rem 0.45rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .visitor {
     transition:
-      left 1.2s cubic-bezier(.45, .05, .3, 1),
-      top 1.2s cubic-bezier(.45, .05, .3, 1);
+      left 1.2s cubic-bezier(0.45, 0.05, 0.3, 1),
+      top 1.2s cubic-bezier(0.45, 0.05, 0.3, 1);
   }
-  .person { animation: pop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
-  .visitor[data-leaving] .person { animation: out .35s ease-in .85s both; }
-  .visitor[data-walking] .avatar { animation: bob .3s ease-in-out infinite alternate; }
-  .visitor[data-saying]:not([data-walking]) .avatar { animation: hop .5s cubic-bezier(.34, 1.56, .64, 1); }
-  .bubble { animation: say .3s cubic-bezier(.22, 1, .36, 1) both; }
-  .piece .glyph { transition: scale .2s cubic-bezier(.22, 1, .36, 1); }
-  .piece:hover:not(:disabled) .glyph { scale: 1.12; }
-  .piece:active:not(:disabled) .glyph { scale: .94; }
-  .glyph[data-fx="rotate"] { animation: rotate .9s cubic-bezier(.22, 1, .36, 1); }
-  .glyph[data-fx="move"] { animation: nudge .9s cubic-bezier(.22, 1, .36, 1); }
-  .glyph[data-fx="swap"] { animation: flip .8s cubic-bezier(.65, 0, .35, 1); }
-  .glyph[data-fx="remove"] { animation: fade-out 1.4s ease; }
-  .glyph[data-fx="keep"] { animation: hop .5s cubic-bezier(.34, 1.56, .64, 1); }
-  .float { animation: float 1.6s cubic-bezier(.22, 1, .36, 1) forwards; }
-  .count { animation: bump .35s cubic-bezier(.34, 1.56, .64, 1); }
+  .person {
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .visitor[data-leaving] .person {
+    animation: out 0.35s ease-in 0.85s both;
+  }
+  .visitor[data-walking] .avatar {
+    animation: bob 0.3s ease-in-out infinite alternate;
+  }
+  .visitor[data-saying]:not([data-walking]) .avatar {
+    animation: hop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .bubble {
+    animation: say 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .piece .glyph {
+    transition: scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .piece:hover:not(:disabled) .glyph {
+    scale: 1.12;
+  }
+  .piece:active:not(:disabled) .glyph {
+    scale: 0.94;
+  }
+  .glyph[data-fx="rotate"] {
+    animation: rotate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .glyph[data-fx="move"] {
+    animation: nudge 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .glyph[data-fx="swap"] {
+    animation: flip 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .glyph[data-fx="remove"] {
+    animation: fade-out 1.4s ease;
+  }
+  .glyph[data-fx="keep"] {
+    animation: hop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .float {
+    animation: float 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .count {
+    animation: bump 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 
-  @keyframes pop { from { opacity: 0; scale: .4; } }
-  @keyframes out { to { opacity: 0; scale: .6; } }
-  @keyframes bob { to { translate: 0 -2px; } }
-  @keyframes hop { 40% { translate: 0 -5px; } }
-  @keyframes say { from { opacity: 0; transform: translateY(4px) scale(.85); } }
-  @keyframes rotate { 35% { rotate: -28deg; } 70% { rotate: 10deg; } }
-  @keyframes nudge { 30% { translate: 7px 0; } 60% { translate: -4px 0; } }
-  @keyframes flip { 50% { scale: -1 1; } }
-  @keyframes fade-out { 30%, 70% { opacity: .3; scale: .85; } }
-  @keyframes float {
-    15% { opacity: 1; transform: translateY(-6px) scale(1); }
-    from { opacity: 0; transform: scale(.6); }
-    to { opacity: 0; transform: translateY(-44px) scale(1.1); }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
   }
-  @keyframes bump { 40% { scale: 1.35; } }
+  @keyframes out {
+    to {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes bob {
+    to {
+      translate: 0 -2px;
+    }
+  }
+  @keyframes hop {
+    40% {
+      translate: 0 -5px;
+    }
+  }
+  @keyframes say {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.85);
+    }
+  }
+  @keyframes rotate {
+    35% {
+      rotate: -28deg;
+    }
+    70% {
+      rotate: 10deg;
+    }
+  }
+  @keyframes nudge {
+    30% {
+      translate: 7px 0;
+    }
+    60% {
+      translate: -4px 0;
+    }
+  }
+  @keyframes flip {
+    50% {
+      scale: -1 1;
+    }
+  }
+  @keyframes fade-out {
+    30%,
+    70% {
+      opacity: 0.3;
+      scale: 0.85;
+    }
+  }
+  @keyframes float {
+    15% {
+      opacity: 1;
+      transform: translateY(-6px) scale(1);
+    }
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-44px) scale(1.1);
+    }
+  }
+  @keyframes bump {
+    40% {
+      scale: 1.35;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .person, .bubble { animation: appear .25s ease both; }
-  .visitor[data-leaving] .person { animation: vanish .3s ease both; }
-  @keyframes appear { from { opacity: 0; } }
-  @keyframes vanish { to { opacity: 0; } }
+  .person,
+  .bubble {
+    animation: appear 0.25s ease both;
+  }
+  .visitor[data-leaving] .person {
+    animation: vanish 0.3s ease both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes vanish {
+    to {
+      opacity: 0;
+    }
+  }
 }

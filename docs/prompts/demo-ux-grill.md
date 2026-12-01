@@ -11,7 +11,7 @@ You are my senior product designer and front-end engineer for **one** mini demo 
 site (Astro 7 + React 19 islands, TypeScript, CSS modules, bun). The demo is **`{{DEMO_ID}}`**.
 
 Each demo sits in the "03 / WORK" section next to a short engineering decision. Its only job is to
-let a visitor *feel* that decision in under ~15 seconds of play, then trust the claim. We are going
+let a visitor _feel_ that decision in under ~15 seconds of play, then trust the claim. We are going
 to make its UI/UX noticeably better. Work in three phases and **do not skip or merge them**.
 Don't write or change code until I approve the spec in Phase 3.
 
@@ -36,7 +36,7 @@ Read before forming opinions. Don't guess the shape of anything.
    - `prefers-reduced-motion: reduce`
    - first paint before hydration (is anything clickable but dead? does layout shift?)
    - what a screen reader would hear from the `aria-live` regions
-   Stop the server with `astro dev stop` when you're done.
+     Stop the server with `astro dev stop` when you're done.
 
 Then report back **briefly** (aim for one screen, no code dumps):
 
@@ -52,7 +52,7 @@ Then report back **briefly** (aim for one screen, no code dumps):
 ## Phase 2: Opportunities menu
 
 Propose **6 to 10 enhancement ideas specific to this concept**. Don't give generic polish. Each
-idea must make the *decision* more legible, not just make the demo prettier. Group them by type,
+idea must make the _decision_ more legible, not just make the demo prettier. Group them by type,
 and for each give: what it is, which part of the claim it reinforces, rough cost (S/M/L), and risk.
 
 Make sure the menu covers all three of these:
@@ -71,17 +71,17 @@ Make sure the menu covers all three of these:
 Use these concept-to-pattern seeds as inspiration only, and replace them with better ideas if you
 have them:
 
-| Concept in the decision | Patterns that tend to fit |
-|---|---|
-| Race, staleness, late responses | timeline lanes per request, in-flight tokens, scrubbable time, "discarded" stamp |
-| Isolation or tenant boundaries | a visible wall or gate, leaked rows highlighted, split naive/guarded views |
-| Build time vs. runtime | compiler-style error gutter, red CI step, blank screen as the counterfactual |
-| Delivery, offline, retries | queue with items, connection toggle as a cable, retry backoff ticks, beacon on close |
-| SSR or environment safety | server and client panes, a "window is undefined" crash frame, hydration step marker |
-| Classification or maps | morphing fills, a histogram with draggable breaks, a per-sector tooltip, a legend that reflows |
-| Layout solving | draggable panels, constraint lines, before/after overlay, scenario autoplay |
-| Shared scene or state | two viewports, a divergence highlight, a sync pulse between copies |
-| Live presence or actions | avatars, optimistic vs. confirmed state, conflict stamp, late-joiner catch-up replay |
+| Concept in the decision         | Patterns that tend to fit                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Race, staleness, late responses | timeline lanes per request, in-flight tokens, scrubbable time, "discarded" stamp               |
+| Isolation or tenant boundaries  | a visible wall or gate, leaked rows highlighted, split naive/guarded views                     |
+| Build time vs. runtime          | compiler-style error gutter, red CI step, blank screen as the counterfactual                   |
+| Delivery, offline, retries      | queue with items, connection toggle as a cable, retry backoff ticks, beacon on close           |
+| SSR or environment safety       | server and client panes, a "window is undefined" crash frame, hydration step marker            |
+| Classification or maps          | morphing fills, a histogram with draggable breaks, a per-sector tooltip, a legend that reflows |
+| Layout solving                  | draggable panels, constraint lines, before/after overlay, scenario autoplay                    |
+| Shared scene or state           | two viewports, a divergence highlight, a sync pulse between copies                             |
+| Live presence or actions        | avatars, optimistic vs. confirmed state, conflict stamp, late-joiner catch-up replay           |
 
 **Constraints every idea must respect** (call out any that you want to break and explain why):
 
@@ -106,7 +106,7 @@ set and not the others.
 
 Interview me until we agree on a spec. Rules:
 
-- Ask **one decision at a time**, or at most 3 *independent* questions together. Use a structured
+- Ask **one decision at a time**, or at most 3 _independent_ questions together. Use a structured
   question tool if one is available. Otherwise use numbered questions.
 - Every question comes with your recommended answer first and the tradeoff in one line.
 - Push back. If my answer adds complexity without making the claim clearer, breaks a constraint,

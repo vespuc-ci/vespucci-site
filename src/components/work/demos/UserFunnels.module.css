@@ -1,70 +1,305 @@
-.stage { position: relative; height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); font: .76rem/1.5 ui-monospace, monospace; color: var(--ink); container-type: size; }
-.stage p { margin: 0; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stage {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  font:
+    0.76rem/1.5 ui-monospace,
+    monospace;
+  color: var(--ink);
+  container-type: size;
+}
+.stage p {
+  margin: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 /* Funnel on the left, Simulate and the server on the right; stacked when the demo is narrow. */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 12rem; grid-template-rows: minmax(0, 1fr); gap: 1rem; align-items: start; min-height: 0; }
-.side { display: grid; gap: .75rem; align-content: start; }
-.controls { display: flex; }
-.controls > button { width: 100%; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  min-height: 0;
+}
+.side {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+.controls {
+  display: flex;
+}
+.controls > button {
+  width: 100%;
+}
 
 /* Cake funnel: centred slabs narrowing step by step, joined by trapezoid necks. It grows to the slot's height. */
-.cake { list-style: none; margin: 0; padding: 0; align-self: stretch; min-height: 0; display: flex; flex-direction: column; }
-.tier { flex: 1.4 1 0; display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 4.2rem; grid-template-rows: minmax(44px, 1fr) minmax(1.1rem, .4fr); column-gap: .75rem; align-items: center; }
-.tier:last-child { flex-grow: 1; grid-template-rows: minmax(44px, 1fr); }
-.step { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; line-height: 1.25; text-align: left; }
-.step::before { content: ""; flex: none; width: .7rem; height: .7rem; border: 1px solid var(--primary); background: var(--primary); }
-.step[data-fixed]::before { opacity: .45; }
-button.step { cursor: pointer; }
-button.step:hover:not(:disabled) { text-decoration: underline; }
-button.step:disabled { cursor: default; opacity: .6; }
-button.step[aria-disabled="true"] { cursor: not-allowed; }
-button.step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.tier[data-skipped] .step { text-decoration: line-through; opacity: .6; }
-.tier[data-skipped] .step::before { background: transparent; border-color: var(--rule); }
-.layer { height: 58%; min-height: 1.6rem; display: flex; justify-content: center; align-items: center; }
-.slab { display: block; height: 100%; background: var(--primary); }
-.tier[data-skipped] .layer { height: 2px; }
-.tier[data-skipped] .slab { background: var(--rule); }
-.value { text-align: right; font-variant-numeric: tabular-nums; font-size: .85rem; }
-.joint { grid-column: 2; align-self: stretch; position: relative; }
-.neck { position: absolute; inset: 0; background: var(--primary); opacity: .3; }
-.conv { grid-column: 3; text-align: right; opacity: .7; font-variant-numeric: tabular-nums; }
+.cake {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  align-self: stretch;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tier {
+  flex: 1.4 1 0;
+  display: grid;
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 4.2rem;
+  grid-template-rows: minmax(44px, 1fr) minmax(1.1rem, 0.4fr);
+  column-gap: 0.75rem;
+  align-items: center;
+}
+.tier:last-child {
+  flex-grow: 1;
+  grid-template-rows: minmax(44px, 1fr);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.25;
+  text-align: left;
+}
+.step::before {
+  content: "";
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+}
+.step[data-fixed]::before {
+  opacity: 0.45;
+}
+button.step {
+  cursor: pointer;
+}
+button.step:hover:not(:disabled) {
+  text-decoration: underline;
+}
+button.step:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button.step[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+button.step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.tier[data-skipped] .step {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.tier[data-skipped] .step::before {
+  background: transparent;
+  border-color: var(--rule);
+}
+.layer {
+  height: 58%;
+  min-height: 1.6rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.slab {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.tier[data-skipped] .layer {
+  height: 2px;
+}
+.tier[data-skipped] .slab {
+  background: var(--rule);
+}
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.joint {
+  grid-column: 2;
+  align-self: stretch;
+  position: relative;
+}
+.neck {
+  position: absolute;
+  inset: 0;
+  background: var(--primary);
+  opacity: 0.3;
+}
+.conv {
+  grid-column: 3;
+  text-align: right;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Server rack, same look as the SDK delivery demo's server. */
-.server { display: grid; align-content: start; gap: .4rem; padding: .5rem; border: 1px solid var(--rule); min-width: 0; }
-.server h4 { margin: 0; font: .72rem/1.4 ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
-.server[data-busy] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 18px color-mix(in srgb, var(--primary) 35%, transparent); }
-.rack { position: relative; display: grid; gap: .25rem; overflow: hidden; }
-.unit { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .45rem; padding: .3rem .35rem; border: 1px solid var(--rule); }
-.leds { display: flex; gap: .2rem; }
-.led { width: .3rem; height: .3rem; border-radius: 1px; background: color-mix(in srgb, var(--rule) 55%, var(--paper)); }
-.server[data-busy] .led { background: var(--primary); }
-.bar { height: .28rem; background: color-mix(in srgb, var(--rule) 45%, var(--paper)); }
-.scan { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--primary); box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 60%, transparent); pointer-events: none; }
+.server {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  min-width: 0;
+}
+.server h4 {
+  margin: 0;
+  font:
+    0.72rem/1.4 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+.server[data-busy] {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--primary),
+    0 0 18px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.rack {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  overflow: hidden;
+}
+.unit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.35rem;
+  border: 1px solid var(--rule);
+}
+.leds {
+  display: flex;
+  gap: 0.2rem;
+}
+.led {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--rule) 55%, var(--paper));
+}
+.server[data-busy] .led {
+  background: var(--primary);
+}
+.bar {
+  height: 0.28rem;
+  background: color-mix(in srgb, var(--rule) 45%, var(--paper));
+}
+.scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--primary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 60%, transparent);
+  pointer-events: none;
+}
 
 @container (max-width: 26rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .tier { grid-template-columns: 6.6rem minmax(0, 1fr) 3.6rem; column-gap: .5rem; }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .tier {
+    grid-template-columns: 6.6rem minmax(0, 1fr) 3.6rem;
+    column-gap: 0.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .slab { transition: width .6s cubic-bezier(.22, 1, .36, 1), background-color .3s ease-in; }
-  .neck { transition: clip-path .6s cubic-bezier(.22, 1, .36, 1); }
-  .layer { transition: height .3s ease-in; }
-  .server { transition: border-color .2s ease, box-shadow .2s ease; }
-  .server:not([data-busy]) .unit:first-child .led:first-child { animation: blink 2.4s ease-in-out infinite; }
-  .server[data-busy] .led { animation: flicker .22s steps(2, jump-none) infinite; }
-  .server[data-busy] .led:nth-child(2) { animation-delay: .05s; }
-  .server[data-busy] .led:nth-child(3) { animation-delay: .1s; }
-  .server[data-busy] .unit:nth-child(2) .led { animation-delay: .03s; }
-  .server[data-busy] .unit:nth-child(3) .led { animation-delay: .06s; }
-  .scan { animation: scan .6s ease-in-out both; }
+  .slab {
+    transition:
+      width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.3s ease-in;
+  }
+  .neck {
+    transition: clip-path 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .layer {
+    transition: height 0.3s ease-in;
+  }
+  .server {
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .server:not([data-busy]) .unit:first-child .led:first-child {
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  .server[data-busy] .led {
+    animation: flicker 0.22s steps(2, jump-none) infinite;
+  }
+  .server[data-busy] .led:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .server[data-busy] .led:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .server[data-busy] .unit:nth-child(2) .led {
+    animation-delay: 0.03s;
+  }
+  .server[data-busy] .unit:nth-child(3) .led {
+    animation-delay: 0.06s;
+  }
+  .scan {
+    animation: scan 0.6s ease-in-out both;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scan { display: none; }
+  .scan {
+    display: none;
+  }
 }
-@keyframes blink { 50% { background: var(--primary); } }
-@keyframes flicker { 50% { opacity: .25; } }
-@keyframes scan { from { top: 0; opacity: 0; } 15% { opacity: 1; } to { top: 100%; opacity: 0; } }
+@keyframes blink {
+  50% {
+    background: var(--primary);
+  }
+}
+@keyframes flicker {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes scan {
+  from {
+    top: 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    top: 100%;
+    opacity: 0;
+  }
+}
