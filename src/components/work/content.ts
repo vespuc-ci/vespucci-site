@@ -9,9 +9,17 @@ export type DemoId =
   | 'data-map'
   | 'dashboard'
   | 'one-scene'
-  | 'open-house';
+  | 'open-house'
+  | 'patient-sort'
+  | 'patient-assistant';
 
-export type ProjectId = 'tenant-console' | 'analytics-sdk' | 'geo-bi' | 'room-designer';
+export type ProjectId =
+  | 'tenant-console'
+  | 'analytics-sdk'
+  | 'geo-bi'
+  | 'card-platform'
+  | 'patient-console'
+  | 'room-designer';
 
 /** One tab: the only part of a project row that changes when the tab changes. */
 export interface Feature {
@@ -30,7 +38,8 @@ export interface Project {
   readonly headline: string;
   readonly summary: string;
   readonly facts: readonly string[];
-  readonly features: readonly [Feature, ...Feature[]];
+  /** May be empty: the row then renders as a header only, no tabs. Demos to come. */
+  readonly features: readonly Feature[];
 }
 
 export const projects: readonly Project[] = [
@@ -106,7 +115,7 @@ export const projects: readonly Project[] = [
     facts: [
       'Connects PostgreSQL, Samba, Kafka and S3 sources',
       'Vector-tile maps with data-driven colour and 3D height',
-      'Typed API clients generated from 10 OpenAPI specs',
+      'Presenter mode for the control-room screen',
     ],
     features: [
       {
@@ -136,6 +145,51 @@ export const projects: readonly Project[] = [
     ],
   },
   {
+    id: 'card-platform',
+    name: 'Fundraising card platform',
+    label: 'Fundraising card platform · Payments & wallets · Full stack',
+    headline: 'Sell a discount card in a minute, use it for a year.',
+    summary:
+      "Schools and clubs raise money by selling discount cards that local merchants honour. Supporters buy through a seller's link, the card lands in Apple or Google Wallet, and merchants scan it at the till. We built all of it, and organisations, sellers, merchants and cardholders use it every day.",
+    facts: [
+      'Payment to wallet pass in one flow',
+      'Cards in Apple and Google Wallet stay up to date after changes',
+      'A dashboard for each role: organisers, sellers, merchants, cardholders',
+    ],
+    features: [],
+  },
+  {
+    id: 'patient-console',
+    name: 'Patient retention console',
+    label: 'Patient retention console · Hearing care · Full stack',
+    headline: 'Every morning, the patients worth a call.',
+    summary:
+      "Hearing-aid clinics lose patients quietly: a missed follow-up, a warranty running out, a device sent back. The console sits on top of the clinic's existing patient system, checks every patient each night, and sorts them into today's actions. We built all of it, and clinic staff use it every day.",
+    facts: [
+      'Daily worklists: follow-ups, warranties ending, likely returns',
+      'An AI assistant suggests devices and next steps, with its reasons',
+      'Each clinic invites its own staff and sets their roles',
+    ],
+    features: [
+      {
+        demo: 'patient-sort',
+        tab: "Today's list",
+        title: 'Every night, a crowd becomes a to-do list.',
+        body:
+          "Each night the console reads the clinic's records and runs every patient through the same checks: last visit, warranty, device age, signs of a return. Patients who need something land in one of four lists, and everyone else stays out of the way.",
+        hint: 'Sync, then hover a patient.',
+      },
+      {
+        demo: 'patient-assistant',
+        tab: 'Assistant',
+        title: 'A second opinion before the patient walks in.',
+        body:
+          "A trained model reads each patient's history and suggests a device or a next step for the clinician. Every suggestion points back to the visits and tests behind it, so it can be checked in seconds.",
+        hint: 'Pick a patient, hover an insight.',
+      },
+    ],
+  },
+  {
     id: 'room-designer',
     name: 'Room Designer',
     label: 'Room Designer · 2D/3D home planner · Full stack',
@@ -145,7 +199,7 @@ export const projects: readonly Project[] = [
     facts: [
       '2D plan editor and 3D walkthrough in the browser',
       'Live visits over WebSockets through private share links',
-      '33 architecture decision records, 114 test files',
+      'Visitors need only a link, no account',
     ],
     features: [
       {

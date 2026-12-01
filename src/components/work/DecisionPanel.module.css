@@ -1,5 +1,7 @@
 .row { --demo-h: 30rem; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 2rem; row-gap: 0; padding-block: 2.5rem; border-top: 1px solid var(--rule); }
 .head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 1.25rem; align-items: end; margin-bottom: 1.75rem; }
+/* Header-only rows (no features) end at the head, so it carries no gap. */
+.head:last-child { margin-bottom: 0; }
 .label { margin: 0 0 .75rem; }
 .head h3 { margin: 0 0 .75rem; font-size: 1.8rem; font-weight: 400; line-height: 1.15; }
 .summary { margin: 0; max-width: 34rem; line-height: 1.5; }

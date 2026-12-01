@@ -1,0 +1,157 @@
+/* PatientSort: a grey crowd is scanned, coloured and flown into today's lists. */
+.wrap {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+  isolation: isolate;
+}
+
+.controls { position: absolute; z-index: 6; top: 0; left: 0; display: flex; gap: .5rem; }
+
+.crowd { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+
+/* One patient: grey by default, lane-tinted once the scan line has passed its x. */
+.glyph {
+  --tint: color-mix(in srgb, var(--brand) 75%, var(--ink));
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  translate: -50% -50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: color-mix(in srgb, var(--ink) 35%, var(--paper));
+  pointer-events: none;
+  cursor: default;
+}
+.glyph svg { display: block; width: 22px; height: 22px; }
+
+.wrap[data-sorted] .glyph { left: calc(var(--tx) * 1%); top: calc(var(--ty) * 1%); }
+.wrap[data-colored] .glyph:not([data-lane='none']) { color: var(--tint); }
+.wrap[data-inspect] .glyph { pointer-events: auto; }
+.glyph:hover,
+.glyph:focus-visible,
+.glyph[data-open] { z-index: 3; }
+.glyph:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Lane boxes are drawn under the glyphs, so a patient lands inside its own list. */
+.box {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--bx) * 1%);
+  top: calc(var(--by) * 1%);
+  width: calc(var(--bw) * 1%);
+  height: calc(var(--bh) * 1%);
+  padding: .45rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--brand, var(--ink)) 45%, var(--rule));
+  background: color-mix(in srgb, var(--brand, var(--ink)) 15%, var(--paper));
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity .3s ease;
+}
+.wrap[data-sorted] .box { opacity: 1; }
+.box[data-lane='none'] {
+  border-style: dashed;
+  border-color: var(--rule);
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+.boxLabel {
+  display: block;
+  color: color-mix(in srgb, var(--brand, var(--ink)) 62%, var(--ink));
+  font: 600 .62rem/1.28 ui-monospace, monospace;
+  text-wrap: balance;
+}
+.box[data-lane='none'] .boxLabel { color: var(--ink); }
+
+.tip {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  translate: -50% 0;
+  display: grid;
+  gap: .1rem;
+  width: max-content;
+  max-width: 15rem;
+  padding: .38rem .5rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: .68rem/1.32 ui-monospace, monospace;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.tip[data-side='below'] { top: calc(100% + 7px); bottom: auto; }
+.tip[data-align='start'] { left: 0; translate: 0 0; }
+.tip[data-align='end'] { right: 0; left: auto; translate: 0 0; }
+.tipName { color: var(--primary); font-weight: 700; }
+
+.scan {
+  position: absolute;
+  z-index: 4;
+  top: 2%;
+  bottom: 2%;
+  left: 0;
+  width: 2px;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent),
+    0 0 18px 2px color-mix(in srgb, var(--primary) 32%, transparent);
+  pointer-events: none;
+}
+
+@container (width < 26rem) {
+  .glyph { width: 24px; height: 24px; }
+  .glyph svg { width: 18px; height: 18px; }
+  .box { padding: .3rem .35rem; }
+  .boxLabel { font-size: .55rem; line-height: 1.24; }
+  .tip { max-width: 68cqw; white-space: normal; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Idle: resetting glides the crowd home together, colours fading to grey. */
+  .wrap[data-phase='idle'] .glyph {
+    transition:
+      left .6s cubic-bezier(.22, 1, .36, 1),
+      top .6s cubic-bezier(.22, 1, .36, 1),
+      color .35s ease;
+  }
+  /* Scan: each glyph takes its lane colour when the line reaches its x. */
+  .wrap[data-phase='scan'] .glyph { transition: color 0s linear var(--paint); }
+  /* Fly: positions ease into the lane grid, staggered, colours already set. */
+  .wrap[data-phase='fly'] .glyph,
+  .wrap[data-phase='sorted'] .glyph {
+    transition:
+      left .6s cubic-bezier(.22, 1, .36, 1) var(--fly),
+      top .6s cubic-bezier(.22, 1, .36, 1) var(--fly),
+      color .35s ease;
+  }
+  .glyph svg { transition: scale .18s cubic-bezier(.22, 1, .36, 1); }
+  .wrap[data-inspect] .glyph:hover svg,
+  .wrap[data-inspect] .glyph:focus-visible svg { scale: 1.28; }
+  .scan { animation: sweep .9s linear forwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap[data-phase] .glyph { transition: none; }
+  .scan { display: none; }
+  .wrap[data-phase='sorted'] .crowd { animation: crossfade .3s ease; }
+}
+
+@keyframes sweep {
+  from { left: 0; }
+  to { left: 100%; }
+}
+@keyframes crossfade {
+  from { opacity: 0; }
+}

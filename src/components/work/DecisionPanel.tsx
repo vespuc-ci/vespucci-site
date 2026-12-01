@@ -10,18 +10,22 @@ interface Props {
 /**
  * One project row. The header (headline, summary, facts) is shared by every tab;
  * the WAI-ARIA tabs swap only the feature copy and its demo. Every demo renders in a slot of one
- * fixed height (--demo-h), so no project or tab outweighs another.
+ * fixed height (--demo-h), so no project or tab outweighs another. A project with no features
+ * renders the header alone: no tablist, no panel, no demo.
  */
 export default function DecisionPanel({ project: projectId }: Props) {
   const project = getProject(projectId);
   const [selected, setSelected] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const feature = project.features[selected] ?? project.features[0];
-  const ActiveDemo = demos[feature.demo];
+  const features = project.features;
+  // `at` keeps the empty case typed: a project without features has no active one.
+  const feature = features.at(selected) ?? features.at(0);
+  const ActiveDemo = feature === undefined ? undefined : demos[feature.demo];
   const id = (part: string, index: number) => `${project.id}-${part}-${String(index)}`;
 
   const select = (index: number) => {
-    const count = project.features.length;
+    const count = features.length;
+    if (count === 0) return;
     const next = (index + count) % count;
     setSelected(next);
     tabs.current[next]?.focus();
@@ -32,7 +36,7 @@ export default function DecisionPanel({ project: projectId }: Props) {
       ArrowLeft: selected - 1,
       ArrowRight: selected + 1,
       Home: 0,
-      End: project.features.length - 1,
+      End: features.length - 1,
     };
     const target = moves[event.key];
     if (target === undefined) return;
@@ -52,40 +56,44 @@ export default function DecisionPanel({ project: projectId }: Props) {
           {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
         </ul>
       </div>
-      <div className={s['tabs']} role="tablist" aria-label={`${project.name}: features`}>
-        {project.features.map((item, index) => (
-          <button
-            key={item.demo}
-            ref={(element) => { tabs.current[index] = element; }}
-            type="button"
-            role="tab"
-            id={id('tab', index)}
-            aria-controls={id('panel', index)}
-            aria-selected={index === selected}
-            tabIndex={index === selected ? 0 : -1}
-            className={s['tab']}
-            onClick={() => { setSelected(index); }}
-            onKeyDown={onKeyDown}
-          >
-            {item.tab}
-          </button>
-        ))}
-      </div>
-      <div className={s['panel']} role="tabpanel" id={id('panel', selected)} aria-labelledby={id('tab', selected)}>
-        {/* Every tab's copy shares one grid cell, so the tallest sets the height and switching tabs never moves the page. */}
-        <div className={s['copies']}>
-          {project.features.map((item, index) => (
-            <div key={item.demo} className={s['copy']} data-active={index === selected ? '' : undefined} aria-hidden={index === selected ? undefined : true}>
-              <h4>{item.title}</h4>
-              <p>{item.body}</p>
-              <p className={s['hint']}>{item.hint}</p>
+      {feature !== undefined && ActiveDemo !== undefined && (
+        <>
+          <div className={s['tabs']} role="tablist" aria-label={`${project.name}: features`}>
+            {features.map((item, index) => (
+              <button
+                key={item.demo}
+                ref={(element) => { tabs.current[index] = element; }}
+                type="button"
+                role="tab"
+                id={id('tab', index)}
+                aria-controls={id('panel', index)}
+                aria-selected={index === selected}
+                tabIndex={index === selected ? 0 : -1}
+                className={s['tab']}
+                onClick={() => { setSelected(index); }}
+                onKeyDown={onKeyDown}
+              >
+                {item.tab}
+              </button>
+            ))}
+          </div>
+          <div className={s['panel']} role="tabpanel" id={id('panel', selected)} aria-labelledby={id('tab', selected)}>
+            {/* Every tab's copy shares one grid cell, so the tallest sets the height and switching tabs never moves the page. */}
+            <div className={s['copies']}>
+              {features.map((item, index) => (
+                <div key={item.demo} className={s['copy']} data-active={index === selected ? '' : undefined} aria-hidden={index === selected ? undefined : true}>
+                  <h4>{item.title}</h4>
+                  <p>{item.body}</p>
+                  <p className={s['hint']}>{item.hint}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className={s['slot']}>
-          <ActiveDemo key={feature.demo} />
-        </div>
-      </div>
+            <div className={s['slot']}>
+              <ActiveDemo key={feature.demo} />
+            </div>
+          </div>
+        </>
+      )}
     </article>
   );
 }
