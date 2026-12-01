@@ -34,7 +34,7 @@ const origin = (room: Room): Point => [(MAX_W - room.w) / 2, (MAX_D - room.d) / 
  * Always 12 points (3 per corner, collapsed when the corner has no notch), so any two rooms
  * interpolate point by point into a valid rectilinear outline.
  */
-export function outline(room: Room): readonly Point[] {
+export function outline(room: Room): ReadonlyArray<Point> {
   const [ox, oy] = origin(room);
   const [tl, tr, br, bl] = room.notches;
   const x1 = ox + room.w;
@@ -48,13 +48,13 @@ export function outline(room: Room): readonly Point[] {
 }
 
 /** The one geometry function both renderers use to derive walls from the outline. */
-export function walls(points: readonly Point[]): readonly (readonly [Point, Point])[] {
+export function walls(points: ReadonlyArray<Point>): ReadonlyArray<readonly [Point, Point]> {
   return points
     .map((point, index) => [point, points[(index + 1) % points.length] ?? point] as const)
     .filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5);
 }
 
-function notchRects(room: Room): readonly Rect[] {
+function notchRects(room: Room): ReadonlyArray<Rect> {
   const [ox, oy] = origin(room);
   const [tl, tr, br, bl] = room.notches;
   return [
@@ -97,13 +97,13 @@ interface Piece {
   readonly wall: boolean;
   /** Lies on the floor: other pieces may stand on it. */
   readonly floor: boolean;
-  readonly parts: readonly Part[];
+  readonly parts: ReadonlyArray<Part>;
 }
 
 const box = (w: number, d: number, z0: number, z1: number, tone: Tone, y = -d / 2): Part => ({ x: -w / 2, y, w, d, z0, z1, tone });
 
 /** In furnishing order. */
-const FURNITURE: readonly Piece[] = [
+const FURNITURE: ReadonlyArray<Piece> = [
   { name: 'rug', w: 200, d: 140, wall: false, floor: true, parts: [box(200, 140, 0, 1, 'flat')] },
   { name: 'sofa', w: 200, d: 90, wall: true, floor: false, parts: [box(200, 90, 0, 45, 'soft'), box(200, 20, 45, 85, 'solid', -45)] },
   { name: 'TV stand', w: 150, d: 40, wall: true, floor: false, parts: [box(150, 40, 0, 45, 'soft'), box(120, 6, 45, 95, 'solid', -15)] },
@@ -114,7 +114,7 @@ const FURNITURE: readonly Piece[] = [
 ];
 
 type Angle = 0 | 90 | 180 | 270;
-const ANGLES: readonly Angle[] = [0, 90, 180, 270];
+const ANGLES: ReadonlyArray<Angle> = [0, 90, 180, 270];
 /** Direction the backrest faces for each clockwise rotation. */
 const BACK: Record<Angle, Point> = { 0: [0, -1], 90: [1, 0], 180: [0, 1], 270: [-1, 0] };
 
@@ -128,18 +128,18 @@ export interface Placement {
 export interface Layout {
   readonly room: Room;
   /** One entry per FURNITURE piece; null when it didn't fit. */
-  readonly placements: readonly (Placement | null)[];
+  readonly placements: ReadonlyArray<Placement | null>;
 }
 
 /** Small seeded PRNG so the first layout is identical on the server and the client. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
+    a = (a + 0x6d_2b_79_f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -151,17 +151,17 @@ export function randomRoom(rand: () => number): Room {
   const d = between(rand, 320, MAX_D, 20);
   const roll = rand();
   const count = roll < 0.25 ? 0 : roll < 0.75 ? 1 : 2;
-  const corners = [0, 1, 2, 3].sort(() => rand() - 0.5).slice(0, count);
+  const corners = new Set([0, 1, 2, 3].sort(() => rand() - 0.5).slice(0, count));
   /* Each notch stays under 40% of either side, so two notches never meet. */
   const notch = (index: number): Notch =>
-    corners.includes(index) ? [between(rand, 100, w * 0.4, 10), between(rand, 100, d * 0.4, 10)] : [0, 0];
+    corners.has(index) ? [between(rand, 100, w * 0.4, 10), between(rand, 100, d * 0.4, 10)] : [0, 0];
   return { w, d, notches: [notch(0), notch(1), notch(2), notch(3)] };
 }
 
 /** Rejection-samples each piece; wall pieces then slide backwards until their back meets a wall. */
-export function place(rand: () => number, room: Room): readonly (Placement | null)[] {
+export function place(rand: () => number, room: Room): ReadonlyArray<Placement | null> {
   const [ox, oy] = origin(room);
-  const placed: Rect[] = [];
+  const placed: Array<Rect> = [];
   const free = (piece: Piece, rect: Rect) => piece.floor || placed.every((other) => !overlaps(rect, other, CLEARANCE));
   return FURNITURE.map((piece) => {
     const margin = piece.floor ? 30 : MARGIN;
@@ -170,22 +170,22 @@ export function place(rand: () => number, room: Room): readonly (Placement | nul
       const turned = angle % 180 !== 0;
       const w = turned ? piece.d : piece.w;
       const d = turned ? piece.w : piece.d;
-      if (room.w - 2 * margin < w || room.d - 2 * margin < d) continue;
+      if (room.w - 2 * margin < w || room.d - 2 * margin < d) {continue;}
       let rect: Rect = { x: ox + margin + rand() * (room.w - 2 * margin - w), y: oy + margin + rand() * (room.d - 2 * margin - d), w, d };
-      if (!insideRoom(rect, room, margin) || !free(piece, rect)) continue;
+      if (!insideRoom(rect, room, margin) || !free(piece, rect)) {continue;}
       if (piece.wall) {
         const [dx, dy] = BACK[angle];
         for (const step of [10, 1]) {
           for (let i = 0; i < 100; i++) {
             const next = { ...rect, x: rect.x + dx * step, y: rect.y + dy * step };
-            if (!insideRoom(next, room, margin) || !free(piece, next)) break;
+            if (!insideRoom(next, room, margin) || !free(piece, next)) {break;}
             rect = next;
           }
         }
         /* Stopped by another piece rather than a wall: try again. */
-        if (insideRoom({ ...rect, x: rect.x + dx, y: rect.y + dy }, room, margin)) continue;
+        if (insideRoom({ ...rect, x: rect.x + dx, y: rect.y + dy }, room, margin)) {continue;}
       }
-      if (!piece.floor) placed.push(rect);
+      if (!piece.floor) {placed.push(rect);}
       return { x: rect.x + w / 2, y: rect.y + d / 2, angle };
     }
     return null;
@@ -198,8 +198,8 @@ const INITIAL_LAYOUT: Layout = { room: INITIAL_ROOM, placements: place(mulberry3
 export function shapeName(room: Room): string {
   const cut = room.notches.map((notch) => notch[0] > 0);
   const count = cut.filter(Boolean).length;
-  if (count === 0) return 'rectangular';
-  if (count === 1) return 'L-shaped';
+  if (count === 0) {return 'rectangular';}
+  if (count === 1) {return 'L-shaped';}
   const adjacent = cut.some((on, index) => on && cut[(index + 1) % 4]);
   return adjacent ? 'T-shaped' : 'Z-shaped';
 }
@@ -216,7 +216,7 @@ interface PieceFrame {
 
 interface Frame {
   readonly room: Room;
-  readonly pieces: readonly PieceFrame[];
+  readonly pieces: ReadonlyArray<PieceFrame>;
 }
 
 interface Timing {
@@ -275,11 +275,11 @@ function mix(from: Frame, to: Frame, elapsed: number, timing: Timing): Frame {
 const totalMs = (timing: Timing) => Math.max(timing.room, timing.stagger * (FURNITURE.length - 1) + timing.piece);
 
 /** A part's footprint corners in world cm, clockwise, scaled about the piece centre. */
-function corners(part: Part, frame: PieceFrame, scale = 1): readonly Point[] {
+function corners(part: Part, frame: PieceFrame, scale = 1): ReadonlyArray<Point> {
   const rad = (frame.angle * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-  const local: readonly Point[] = [[part.x, part.y], [part.x + part.w, part.y], [part.x + part.w, part.y + part.d], [part.x, part.y + part.d]];
+  const local: ReadonlyArray<Point> = [[part.x, part.y], [part.x + part.w, part.y], [part.x + part.w, part.y + part.d], [part.x, part.y + part.d]];
   return local.map(([px, py]) => [frame.x + (px * cos - py * sin) * scale, frame.y + (px * sin + py * cos) * scale] as const);
 }
 
@@ -303,7 +303,7 @@ function Plan({ frame }: { readonly frame: Frame }) {
       ))}
       {FURNITURE.map((piece, index) => {
         const pf = frame.pieces[index];
-        if (!pf || pf.p <= 0) return null;
+        if (!pf || pf.p <= 0) {return null;}
         const scale = 1 + 0.3 * (1 - pf.p);
         return (
           <g key={piece.name} opacity={opacity(pf.p)}>
@@ -332,7 +332,7 @@ function Solid({ part, frame }: { readonly part: Part; readonly frame: PieceFram
   const lift = (1 - frame.p) * DROP;
   const z0 = part.z0 + lift;
   const z1 = part.z1 + lift;
-  const faces: string[] = [];
+  const faces: Array<string> = [];
   c.forEach((a, index) => {
     const b = c[(index + 1) % 4] ?? a;
     /* Outward normal of a clockwise edge a→b is (b.y − a.y, a.x − b.x). */
@@ -353,7 +353,7 @@ function Walkthrough({ frame }: { readonly frame: Frame }) {
   /* Painter's order: floor pieces, then back to front by piece centre, then bottom to top within a piece. */
   const solids = FURNITURE.flatMap((piece, index) => {
     const pf = frame.pieces[index];
-    if (!pf || pf.p <= 0) return [];
+    if (!pf || pf.p <= 0) {return [];}
     return piece.parts.map((part, partIndex) => ({ key: `${piece.name}-${String(partIndex)}`, part, pf, floor: piece.floor }));
   }).sort((a, b) => Number(!a.floor) - Number(!b.floor) || a.pf.x + a.pf.y - (b.pf.x + b.pf.y) || a.part.z0 - b.part.z0);
   return (
@@ -371,7 +371,7 @@ function Walkthrough({ frame }: { readonly frame: Frame }) {
   );
 }
 
-const PIPS: Record<number, readonly Point[]> = {
+const PIPS: Record<number, ReadonlyArray<Point>> = {
   1: [[8, 8]],
   2: [[4.5, 4.5], [11.5, 11.5]],
   3: [[4.5, 4.5], [8, 8], [11.5, 11.5]],
@@ -424,7 +424,7 @@ export function OneScene() {
     const tick = (now: number) => {
       const elapsed = now - start;
       show(elapsed >= total ? to : mix(from, to, elapsed, timing));
-      if (elapsed < total) raf.current = requestAnimationFrame(tick);
+      if (elapsed < total) {raf.current = requestAnimationFrame(tick);}
     };
     raf.current = requestAnimationFrame(tick);
   };

@@ -1,20 +1,8 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties } from 'react';
 import { Demo } from './kit/Demo';
-import {
-  HISTORY_LENGTH,
-  HISTORY_MAX,
-  MAP_H,
-  MAP_W,
-  MIX_KEYS,
-  PIN_LIFE_MS,
-  REFRESH_MS,
-  createReadout,
-  synthesize,
-  type Clock,
-  type Loader,
-  type Pin,
-  type Reading,
-} from './readout';
+import { HISTORY_LENGTH, HISTORY_MAX, MAP_H, MAP_W, MIX_KEYS, PIN_LIFE_MS, REFRESH_MS, createReadout, synthesize } from './readout';
+import type { Clock, Loader, Pin, Reading } from './readout';
 import s from './ScopedReadout.module.css';
 
 const browserClock: Clock = {
@@ -43,7 +31,7 @@ const R = 100 / (2 * Math.PI);
 const SHADE = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7'] as const;
 
 function statusText(hidden: boolean, ready: boolean): string {
-  if (!ready) return 'Snapshot';
+  if (!ready) {return 'Snapshot';}
   return hidden ? 'Paused · tab hidden' : `Live · updates every ${String(REFRESH_MS / 1000)} s`;
 }
 
@@ -145,7 +133,7 @@ function EventMix({ reading }: { readonly reading: Reading }) {
  * The map fills whatever height the slot leaves, so the streets run past the view box:
  * `meet` keeps every pin in view and the extra width or height shows more city, not empty bands.
  */
-function CityMap({ pins }: { readonly pins: readonly Pin[] }) {
+function CityMap({ pins }: { readonly pins: ReadonlyArray<Pin> }) {
   const web = pins.filter((pin) => pin.platform === 'web').length;
   const ios = pins.length - web;
   return (

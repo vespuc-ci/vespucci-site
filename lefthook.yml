@@ -1,0 +1,26 @@
+# Installed by `bun install` (the `prepare` script runs `lefthook install`). CI is the gate; hooks are fast feedback.
+# Skip in an emergency: LEFTHOOK=0 git commit ...
+
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,astro}"
+      run: bun x oxlint --deny-warnings {staged_files}
+    format:
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,jsonc,md,css,yml,yaml}"
+      exclude:
+        - "bun.lock"
+      run: bun x oxfmt --check --ignore-path .gitignore --no-error-on-unmatched-pattern {staged_files}
+
+commit-msg:
+  commands:
+    conventional:
+      run: |
+        subject=$(head -n1 "{1}")
+        case "$subject" in "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;; esac
+        if ! printf '%s' "$subject" | grep -qE '^(feat|fix|chore|refactor|docs|test|perf|build|ci|style|revert)(\([a-z0-9-]+\))?!?: [^ ].*$'; then
+          echo "Commit subject must be a Conventional Commit: type(scope): subject"
+          echo "  got: $subject"
+          exit 1
+        fi

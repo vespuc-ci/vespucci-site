@@ -6,7 +6,7 @@
  */
 
 export type Platform = 'web' | 'ios';
-export const PLATFORMS: readonly Platform[] = ['web', 'ios'];
+export const PLATFORMS: ReadonlyArray<Platform> = ['web', 'ios'];
 export const PLATFORM_LABEL: Readonly<Record<Platform, string>> = { web: 'Web', ios: 'iOS' };
 
 export const REFRESH_MS = 2000;
@@ -24,7 +24,7 @@ export const PIN_LIFE_MS = 4400;
 export const MAP_W = 240;
 export const MAP_H = 72;
 interface District { readonly name: string; readonly x: number; readonly y: number }
-const DISTRICTS: readonly District[] = [
+const DISTRICTS: ReadonlyArray<District> = [
   { name: 'Old Town', x: 50, y: 19 },
   { name: 'Uptown', x: 115, y: 15 },
   { name: 'Hillside', x: 180, y: 24 },
@@ -55,8 +55,8 @@ export interface Reading {
   readonly tick: number;
   readonly sessions: number;
   readonly eventsPerSession: number;
-  readonly history: readonly number[];
-  readonly mix: readonly MixSlice[];
+  readonly history: ReadonlyArray<number>;
+  readonly mix: ReadonlyArray<MixSlice>;
 }
 
 /** One synthetic user event: a pin on the map. */
@@ -97,7 +97,7 @@ const PROFILES: Readonly<Record<Platform, Profile>> = {
 };
 
 function noise(n: number): number {
-  const x = Math.sin(n * 12.9898) * 43758.5453;
+  const x = Math.sin(n * 12.9898) * 43_758.5453;
   return x - Math.floor(x);
 }
 
@@ -109,12 +109,12 @@ function sessionsOn(platform: Platform, tick: number): number {
 
 const sessionsAt = (tick: number) => PLATFORMS.reduce((sum, platform) => sum + sessionsOn(platform, tick), 0);
 
-function rawMix(platform: Platform, tick: number): readonly number[] {
+function rawMix(platform: Platform, tick: number): ReadonlyArray<number> {
   const p = PROFILES[platform];
   return MIX_KEYS.map((key, i) => Math.max(1, p.mix[key] + (noise(tick * 7 + i + p.seed) - 0.5) * 4));
 }
 
-function mixAt(tick: number): readonly MixSlice[] {
+function mixAt(tick: number): ReadonlyArray<MixSlice> {
   const raw = MIX_KEYS.map((_, i) =>
     PLATFORMS.reduce((sum, platform) => sum + (rawMix(platform, tick)[i] ?? 0) * sessionsOn(platform, tick), 0),
   );
@@ -143,7 +143,7 @@ export interface ReadoutState {
   readonly reading: Reading;
   readonly hidden: boolean;
   /** Events on the map right now, oldest first. */
-  readonly pins: readonly Pin[];
+  readonly pins: ReadonlyArray<Pin>;
 }
 
 export interface Clock {
@@ -177,7 +177,7 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
 
   const set = (patch: Partial<ReadoutState>) => {
     state = { ...state, ...patch };
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {listener();}
   };
 
   const latency = () => {
@@ -195,7 +195,7 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
   };
 
   const clearPins = () => {
-    for (const handle of pinTimers) clock.clearTimeout(handle);
+    for (const handle of pinTimers) {clock.clearTimeout(handle);}
     pinTimers.clear();
   };
 
@@ -205,7 +205,7 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
     let roll = random() * weights.reduce((sum, value) => sum + value, 0);
     for (const [i, key] of MIX_KEYS.entries()) {
       roll -= weights[i] ?? 0;
-      if (roll <= 0) return key;
+      if (roll <= 0) {return key;}
     }
     return MIX_KEYS[0];
   };
@@ -240,13 +240,13 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
   };
 
   const clear = () => {
-    if (timer !== null) clock.clearTimeout(timer);
+    if (timer !== null) {clock.clearTimeout(timer);}
     timer = null;
   };
 
   const schedule = () => {
     clear();
-    if (!started || state.hidden) return;
+    if (!started || state.hidden) {return;}
     timer = clock.setTimeout(() => {
       timer = null;
       request();
@@ -261,14 +261,14 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
     load(tick, latency()).then(
       (reading) => {
         // A superseded answer (tab hidden meanwhile, or stopped) is discarded.
-        if (id !== latest) return;
+        if (id !== latest) {return;}
         set({ reading });
         stream(reading);
         schedule();
       },
       () => {
         // A failed refresh keeps the numbers in place.
-        if (id === latest) schedule();
+        if (id === latest) {schedule();}
       },
     );
   }
@@ -280,7 +280,7 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
       return () => { listeners.delete(listener); };
     },
     start() {
-      if (started) return;
+      if (started) {return;}
       started = true;
       stream(state.reading);
       schedule();
@@ -292,12 +292,12 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
       latest++;
     },
     setHidden(hidden) {
-      if (hidden === state.hidden) return;
+      if (hidden === state.hidden) {return;}
       set({ hidden });
       if (hidden) {
         clear();
         latest++;
-      } else if (started) request();
+      } else if (started) {request();}
     },
   };
 }

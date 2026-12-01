@@ -14,7 +14,7 @@ export type ShopState = 'inert' | 'live';
 
 const PATH: Record<ShopPage, string> = { home: '/', product: '/product', cart: '/cart' };
 const LABEL: Record<ShopPage, string> = { home: 'Home', product: 'Product', cart: 'Cart' };
-const PAGES: readonly ShopPage[] = ['home', 'product', 'cart'];
+const PAGES: ReadonlyArray<ShopPage> = ['home', 'product', 'cart'];
 
 /** Cosmetic window controls. */
 export function WindowDots() {
@@ -55,11 +55,11 @@ export function MiniShop({ state, pulse = false, onCall }: Props) {
   const live = state === 'live';
 
   useEffect(() => {
-    if (moved > 0) heading.current?.focus();
+    if (moved > 0) {heading.current?.focus();}
   }, [moved]);
 
   const go = (next: ShopPage) => {
-    if (next === page) return;
+    if (next === page) {return;}
     setPage(next);
     onCall({ kind: 'page', path: PATH[next] });
   };

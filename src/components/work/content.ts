@@ -39,12 +39,12 @@ export interface Project {
   readonly headline: string;
   readonly summary: string;
   readonly contribution: string;
-  readonly facts: readonly string[];
+  readonly facts: ReadonlyArray<string>;
   /** May be empty: the row then renders as a header only, no tabs. Demos to come. */
-  readonly features: readonly Feature[];
+  readonly features: ReadonlyArray<Feature>;
 }
 
-export const projects: readonly Project[] = [
+export const projects: ReadonlyArray<Project> = [
   {
     id: 'tenant-console',
     name: 'Product analytics console',
@@ -241,6 +241,6 @@ export const projects: readonly Project[] = [
 
 export function getProject(id: ProjectId): Project {
   const project = projects.find((candidate) => candidate.id === id);
-  if (!project) throw new Error(`Unknown project: ${id}`);
+  if (!project) {throw new Error(`Unknown project: ${id}`);}
   return project;
 }

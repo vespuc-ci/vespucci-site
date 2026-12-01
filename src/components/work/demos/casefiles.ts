@@ -29,20 +29,20 @@ export interface Insight {
   /** Streamed word by word into the card. */
   readonly reason: string;
   /** Timeline events this insight is based on. */
-  readonly evidence: readonly string[];
+  readonly evidence: ReadonlyArray<string>;
 }
 
 export interface PatientCase {
   readonly id: PatientId;
   readonly name: string;
   readonly lane: LaneId;
-  readonly events: readonly CaseEvent[];
-  readonly insights: readonly Insight[];
+  readonly events: ReadonlyArray<CaseEvent>;
+  readonly insights: ReadonlyArray<Insight>;
 }
 
 export type PatientId = 'selin' | 'murat' | 'ayla';
 
-export const PATIENT_ORDER: readonly PatientId[] = ['selin', 'murat', 'ayla'];
+export const PATIENT_ORDER: ReadonlyArray<PatientId> = ['selin', 'murat', 'ayla'];
 
 export const PATIENTS: Readonly<Record<PatientId, PatientCase>> = {
   selin: {

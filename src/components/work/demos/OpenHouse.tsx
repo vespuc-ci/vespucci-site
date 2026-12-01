@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Button, Demo } from './kit/Demo';
 import kit from './kit/Demo.module.css';
 import s from './OpenHouse.module.css';
@@ -22,10 +23,10 @@ export const REACTIONS: Readonly<Record<Kind, Reaction>> = {
   keep: { icon: '👍', word: 'Keep' },
 };
 
-const KIND_ORDER: readonly Kind[] = ['love', 'cozy', 'messy', 'rotate', 'move', 'swap', 'remove', 'keep'];
+const KIND_ORDER: ReadonlyArray<Kind> = ['love', 'cozy', 'messy', 'rotate', 'move', 'swap', 'remove', 'keep'];
 /** Duplicates weight the draw: praise is more common than complaints. */
-const ROOM_KINDS: readonly Kind[] = ['love', 'love', 'cozy', 'messy'];
-const OBJECT_KINDS: readonly Kind[] = ['rotate', 'move', 'swap', 'remove', 'keep', 'keep'];
+const ROOM_KINDS: ReadonlyArray<Kind> = ['love', 'love', 'cozy', 'messy'];
+const OBJECT_KINDS: ReadonlyArray<Kind> = ['rotate', 'move', 'swap', 'remove', 'keep', 'keep'];
 
 export interface Piece {
   readonly id: string;
@@ -36,7 +37,7 @@ export interface Piece {
   readonly y: number;
 }
 
-export const FURNITURE: readonly Piece[] = [
+export const FURNITURE: ReadonlyArray<Piece> = [
   { id: 'painting', emoji: '🖼️', name: 'painting', x: 13, y: 14 },
   { id: 'tv', emoji: '📺', name: 'TV', x: 46, y: 14 },
   { id: 'plant', emoji: '🪴', name: 'plant', x: 89, y: 16 },
@@ -47,7 +48,7 @@ export const FURNITURE: readonly Piece[] = [
 ];
 
 /** Open floor where a visitor can stand without covering furniture. */
-const SPOTS: readonly (readonly [number, number])[] = [
+const SPOTS: ReadonlyArray<readonly [number, number]> = [
   [32, 34], [64, 32], [74, 40], [30, 76], [66, 78], [48, 88], [38, 44], [60, 48],
 ];
 const DOOR = { x: 78, y: 104 } as const;
@@ -90,12 +91,12 @@ interface Fx {
 }
 
 /** Deterministic first paint: the same two visitors on the server and the client. */
-const INITIAL: readonly Visitor[] = [
+const INITIAL: ReadonlyArray<Visitor> = [
   { id: 0, name: 'Mia', x: 32, y: 34, walking: false, leaving: false, bubble: null },
   { id: 1, name: 'Leo', x: 66, y: 78, walking: false, leaving: false, bubble: null },
 ];
 
-const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)] ?? (items[0] as T);
+const pick = <T,>(items: ReadonlyArray<T>): T => items[Math.floor(Math.random() * items.length)] ?? (items[0] as T);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** A standing point beside a piece, on the side facing the middle of the room. */
@@ -114,10 +115,10 @@ function near(piece: Piece) {
 const align = (x: number) => (x < 22 ? 'start' : x > 78 ? 'end' : 'center');
 
 export function OpenHouse() {
-  const [visitors, setVisitors] = useState<readonly Visitor[]>(INITIAL);
+  const [visitors, setVisitors] = useState<ReadonlyArray<Visitor>>(INITIAL);
   const [tally, setTally] = useState<Partial<Record<Kind, number>>>({ love: 1 });
   const [fx, setFx] = useState<Readonly<Record<string, Fx>>>({});
-  const [floats, setFloats] = useState<readonly Float[]>([]);
+  const [floats, setFloats] = useState<ReadonlyArray<Float>>([]);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
@@ -181,7 +182,7 @@ export function OpenHouse() {
         setFx((current) => ({ ...current, [piece.id]: { key, kind } }));
         later(() => {
           setFx((current) => {
-            if (current[piece.id]?.key !== key) return current;
+            if (current[piece.id]?.key !== key) {return current;}
             return Object.fromEntries(Object.entries(current).filter(([id]) => id !== piece.id));
           });
         }, BUBBLE_MS);
@@ -194,13 +195,13 @@ export function OpenHouse() {
       }
       say(id, piece ? `${reaction.word} ${piece.emoji}` : `${reaction.word} ${reaction.icon}`, () => { busyRef.current.delete(id); });
     };
-    if (piece) walk(id, near(piece), land);
-    else land();
+    if (piece) {walk(id, near(piece), land);}
+    else {land();}
   };
 
   const join = (piece?: Piece): string | null => {
     const present = visitorsRef.current;
-    if (present.length >= MAX_VISITORS) return null;
+    if (present.length >= MAX_VISITORS) {return null;}
     const taken = new Set(present.map((visitor) => visitor.name));
     const name = pick(NAMES.filter((candidate) => !taken.has(candidate)));
     const id = next();
@@ -209,8 +210,8 @@ export function OpenHouse() {
     busyRef.current.add(id);
     setVisitors((list) => [...list, visitor]);
     later(() => {
-      if (piece) react(id, pick(OBJECT_KINDS), piece);
-      else walk(id, freeSpot(id), () => { say(id, '👋', () => { busyRef.current.delete(id); }); });
+      if (piece) {react(id, pick(OBJECT_KINDS), piece);}
+      else {walk(id, freeSpot(id), () => { say(id, '👋', () => { busyRef.current.delete(id); }); });}
     }, reduceRef.current ? 0 : POP_MS);
     return name;
   };
@@ -249,10 +250,10 @@ export function OpenHouse() {
       return;
     }
     const visitor = idle.length > 0 ? pick(idle) : null;
-    if (!visitor) return;
-    if (roll < joinChance + leaveChance) leave(visitor.id);
-    else if (roll < joinChance + leaveChance + 0.12) wander(visitor.id);
-    else if (Math.random() < 0.35) react(visitor.id, pick(ROOM_KINDS), null);
+    if (!visitor) {return;}
+    if (roll < joinChance + leaveChance) {leave(visitor.id);}
+    else if (roll < joinChance + leaveChance + 0.12) {wander(visitor.id);}
+    else if (Math.random() < 0.35) {react(visitor.id, pick(ROOM_KINDS), null);}
     else {
       const untouched = FURNITURE.filter((piece) => !fx[piece.id]);
       react(visitor.id, pick(OBJECT_KINDS), pick(untouched.length > 0 ? untouched : FURNITURE));
@@ -291,7 +292,7 @@ export function OpenHouse() {
     const observer = node && 'IntersectionObserver' in window
       ? new IntersectionObserver(([entry]) => { setOnScreen(entry?.isIntersecting ?? true); }, { threshold: 0.2 })
       : null;
-    if (node) observer?.observe(node);
+    if (node) {observer?.observe(node);}
     const timers = timersRef.current;
     return () => {
       motion.removeEventListener('change', onMotion);
@@ -304,7 +305,7 @@ export function OpenHouse() {
 
   const playing = ready && !paused && onScreen && pageVisible;
   useEffect(() => {
-    if (!playing) return undefined;
+    if (!playing) {return undefined;}
     let timer = 0;
     const loop = (ms: number) => {
       timer = window.setTimeout(() => {

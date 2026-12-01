@@ -55,7 +55,7 @@ export function Button({ children, onClick, variant, pressed, disabled }: Button
 
 interface ToggleProps<T extends string | number> {
   readonly label: string;
-  readonly options: readonly [T, T, ...T[]];
+  readonly options: readonly [T, T, ...Array<T>];
   readonly value: T;
   readonly onToggle: () => void;
   readonly disabled?: boolean;

@@ -1,12 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { BY_DISTRICT, BY_MONTH, BY_USE, DISTRICTS, LAND_USE, MONTHS, TOTAL_HA, percentages } from './pipeline';
 import { buttonClass } from './kit/Demo';
 import s from './Dashboard.module.css';
@@ -31,7 +24,7 @@ const REFLOW_MS = 250;
 const EASE = 'cubic-bezier(.22, 1, .36, 1)';
 const fmt = new Intl.NumberFormat('en-US');
 
-const CATALOG: readonly { readonly kind: Kind; readonly name: string; readonly w: number; readonly h: number }[] = [
+const CATALOG: ReadonlyArray<{ readonly kind: Kind; readonly name: string; readonly w: number; readonly h: number }> = [
   { kind: 'map', name: 'District map', w: 3, h: 2 },
   { kind: 'kpi', name: 'Total', w: 2, h: 1 },
   { kind: 'donut', name: 'Land use', w: 3, h: 2 },
@@ -42,7 +35,7 @@ const CATALOG: readonly { readonly kind: Kind; readonly name: string; readonly w
 const nameOf = (kind: Kind) => CATALOG.find((item) => item.kind === kind)?.name ?? kind;
 
 /* Fits the 4 rows at 6, 4 and 3 columns, leaving room to add at the wider ones. */
-const INITIAL: readonly Widget[] = [
+const INITIAL: ReadonlyArray<Widget> = [
   { kind: 'map', w: 3, h: 2, collapsed: false },
   { kind: 'kpi', w: 1, h: 1, collapsed: false },
   { kind: 'donut', w: 1, h: 1, collapsed: false },
@@ -56,10 +49,10 @@ const footprint = (widget: Widget, cols: number) =>
   widget.collapsed ? { w: 1, h: 1 } : { w: Math.min(widget.w, cols), h: Math.min(widget.h, MAX_H) };
 
 /** Rows the list needs when packed like the CSS grid does it (`grid-auto-flow: row dense`: each item takes the first free slot). */
-function rowsNeeded(list: readonly Widget[], cols: number): number {
-  const taken: boolean[][] = [];
+function rowsNeeded(list: ReadonlyArray<Widget>, cols: number): number {
+  const taken: Array<Array<boolean>> = [];
   const free = (row: number, col: number, w: number, h: number) => {
-    for (let r = row; r < row + h; r++) for (let c = col; c < col + w; c++) if (taken[r]?.[c]) return false;
+    for (let r = row; r < row + h; r++) {for (let c = col; c < col + w; c++) {if (taken[r]?.[c]) {return false;}}}
     return true;
   };
   let bottom = 0;
@@ -68,8 +61,8 @@ function rowsNeeded(list: readonly Widget[], cols: number): number {
     let placed = false;
     for (let row = 0; !placed; row++) {
       for (let col = 0; col + w <= cols && !placed; col++) {
-        if (!free(row, col, w, h)) continue;
-        for (let r = row; r < row + h; r++) for (let c = col; c < col + w; c++) (taken[r] ??= [])[c] = true;
+        if (!free(row, col, w, h)) {continue;}
+        for (let r = row; r < row + h; r++) {for (let c = col; c < col + w; c++) {(taken[r] ??= [])[c] = true;}}
         bottom = Math.max(bottom, row + h);
         placed = true;
       }
@@ -77,28 +70,28 @@ function rowsNeeded(list: readonly Widget[], cols: number): number {
   }
   return bottom;
 }
-const fits = (list: readonly Widget[], cols: number) => rowsNeeded(list, cols) <= ROWS;
-const replace = (list: readonly Widget[], kind: Kind, change: Partial<Widget>) =>
+const fits = (list: ReadonlyArray<Widget>, cols: number) => rowsNeeded(list, cols) <= ROWS;
+const replace = (list: ReadonlyArray<Widget>, kind: Kind, change: Partial<Widget>) =>
   list.map((widget) => (widget.kind === kind ? { ...widget, ...change } : widget));
 
 /**
  * When the columns drop, collapse widgets from the last one back until the layout fits again
  * (one-cell widgets are skipped: collapsing them frees nothing), then give back any of those that fit after all.
  */
-function fitTo(list: readonly Widget[], cols: number) {
+function fitTo(list: ReadonlyArray<Widget>, cols: number) {
   let next = list;
-  const collapsed: Kind[] = [];
+  const collapsed: Array<Kind> = [];
   for (let i = next.length - 1; i >= 0 && !fits(next, cols); i--) {
     const widget = next[i];
-    if (!widget || widget.collapsed) continue;
+    if (!widget || widget.collapsed) {continue;}
     const { w, h } = footprint(widget, cols);
-    if (w * h === 1) continue;
+    if (w * h === 1) {continue;}
     next = replace(next, widget.kind, { collapsed: true });
     collapsed.unshift(widget.kind);
   }
   for (const kind of [...collapsed]) {
     const restored = replace(next, kind, { collapsed: false });
-    if (!fits(restored, cols)) continue;
+    if (!fits(restored, cols)) {continue;}
     next = restored;
     collapsed.splice(collapsed.indexOf(kind), 1);
   }
@@ -135,9 +128,9 @@ function useSize<T extends Element>() {
   const [size, setSize] = useState<Size | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {return;}
     const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
+      if (!entry) {return;}
       setSize({ w: Math.round(entry.contentRect.width), h: Math.round(entry.contentRect.height) });
     });
     observer.observe(el);
@@ -345,7 +338,7 @@ interface Drag {
 
 export function Dashboard() {
   const [ready, setReady] = useState(false);
-  const [widgets, setWidgets] = useState<readonly Widget[]>(INITIAL);
+  const [widgets, setWidgets] = useState<ReadonlyArray<Widget>>(INITIAL);
   const [menuOpen, setMenuOpen] = useState(false);
   const [entering, setEntering] = useState<Kind | null>(null);
   const [announcement, setAnnouncement] = useState('');
@@ -367,11 +360,11 @@ export function Dashboard() {
   /* Track the column count from the board's width, with the same breakpoints as the container queries (40rem, 28rem). */
   useEffect(() => {
     const el = board.current;
-    if (!el) return;
+    if (!el) {return;}
     const observer = new ResizeObserver(([entry]) => {
       const width = entry?.contentRect.width ?? 0;
-      if (width <= 0) return; /* hidden tab: keep the last count */
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      if (width <= 0) {return;} /* hidden tab: keep the last count */
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       setCols(width > 40 * rem ? 6 : width > 28 * rem ? 4 : 3);
     });
     observer.observe(el);
@@ -391,7 +384,7 @@ export function Dashboard() {
   /* FLIP: any widget whose slot moved slides from its old position to the new one. */
   useLayoutEffect(() => {
     const gridEl = grid.current;
-    if (!gridEl) return;
+    if (!gridEl) {return;}
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const origin = gridEl.getBoundingClientRect();
     const next = new Map<Kind, { x: number; y: number }>();
@@ -418,16 +411,16 @@ export function Dashboard() {
   /* Move focus to whatever replaced the control that was just used (a collapsed tile, a restored widget…). */
   useEffect(() => {
     const target = focusNext.current;
-    if (target === null) return;
+    if (target === null) {return;}
     focusNext.current = null;
     root.current?.querySelector<HTMLElement>(`[data-focus="${target}"]`)?.focus();
   }, [widgets, menuOpen]);
 
   /* Close the catalog on an outside click. */
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) {return;}
     const onDown = (event: globalThis.PointerEvent) => {
-      if (!(event.target instanceof Node) || !menuWrap.current?.contains(event.target)) setMenuOpen(false);
+      if (!(event.target instanceof Node) || !menuWrap.current?.contains(event.target)) {setMenuOpen(false);}
     };
     document.addEventListener('pointerdown', onDown);
     return () => { document.removeEventListener('pointerdown', onDown); };
@@ -449,7 +442,7 @@ export function Dashboard() {
   const add = (kind: Kind) => {
     const item = CATALOG.find((entry) => entry.kind === kind);
     const widget = candidate(kind);
-    if (!item || !widget) return;
+    if (!item || !widget) {return;}
     if (!fits([...widgets, widget], cols)) {
       setAnnouncement(`No room for ${item.name}`);
       return;
@@ -476,10 +469,10 @@ export function Dashboard() {
     }
     /* Expanding restores the old size, or the largest smaller one that still fits (1 × 1 always does: it is the tile's cell). */
     const widget = widgets.find((item) => item.kind === kind);
-    if (!widget) return;
+    if (!widget) {return;}
     const full = footprint({ ...widget, collapsed: false }, cols);
-    const sizes: { w: number; h: number }[] = [];
-    for (let w = full.w; w >= 1; w--) for (let h = full.h; h >= 1; h--) sizes.push({ w, h });
+    const sizes: Array<{ w: number; h: number }> = [];
+    for (let w = full.w; w >= 1; w--) {for (let h = full.h; h >= 1; h--) {sizes.push({ w, h });}}
     sizes.sort((a, b) => b.w * b.h - a.w * a.h || b.w - a.w);
     const size = sizes.find((option) => fits(replace(widgets, kind, { ...option, collapsed: false }), cols)) ?? { w: 1, h: 1 };
     setWidgets(replace(widgets, kind, { ...size, collapsed: false }));
@@ -490,28 +483,28 @@ export function Dashboard() {
   /** Columns currently rendered (4, or 2 in a narrow container), and the pitch of one grid step. */
   const metrics = () => {
     const el = grid.current;
-    if (!el) return { cols: MAX_W, colStep: 1, rowStep: 1 };
+    if (!el) {return { cols: MAX_W, colStep: 1, rowStep: 1 };}
     const style = getComputedStyle(el);
     const cols = style.gridTemplateColumns.split(' ').length;
-    const gap = parseFloat(style.columnGap) || 0;
+    const gap = Number.parseFloat(style.columnGap) || 0;
     const colStep = (el.clientWidth - gap * (cols - 1)) / cols + gap;
-    const rowStep = (parseFloat(style.gridTemplateRows) || colStep) + (parseFloat(style.rowGap) || 0);
+    const rowStep = (Number.parseFloat(style.gridTemplateRows) || colStep) + (Number.parseFloat(style.rowGap) || 0);
     return { cols, colStep, rowStep };
   };
 
   /** Apply the first size that keeps the layout within the 4 rows; false when none does. */
-  const resize = (kind: Kind, options: readonly (readonly [number, number])[]) => {
+  const resize = (kind: Kind, options: ReadonlyArray<readonly [number, number]>) => {
     const widget = widgets.find((item) => item.kind === kind);
-    if (!widget) return false;
+    if (!widget) {return false;}
     const size = options.find(([w, h]) => fits(replace(widgets, kind, { w, h }), cols));
-    if (!size) return false;
+    if (!size) {return false;}
     const [w, h] = size;
-    if (widget.w !== w || widget.h !== h) setWidgets(replace(widgets, kind, { w, h }));
+    if (widget.w !== w || widget.h !== h) {setWidgets(replace(widgets, kind, { w, h }));}
     return true;
   };
 
   const onHandleDown = (event: PointerEvent<HTMLButtonElement>, widget: Widget) => {
-    if (!ready || event.button !== 0) return;
+    if (!ready || event.button !== 0) {return;}
     const { cols, colStep, rowStep } = metrics();
     drag.current = { kind: widget.kind, x: event.clientX, y: event.clientY, w: Math.min(widget.w, cols), h: widget.h, cols, colStep, rowStep };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -521,9 +514,9 @@ export function Dashboard() {
 
   const onHandleMove = (event: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d) {return;}
     const widget = widgets.find((item) => item.kind === d.kind);
-    if (!widget) return;
+    if (!widget) {return;}
     const w = clamp(d.w + Math.round((event.clientX - d.x) / d.colStep), 1, d.cols);
     const h = clamp(d.h + Math.round((event.clientY - d.y) / d.rowStep), 1, MAX_H);
     const now = footprint(widget, d.cols);
@@ -533,11 +526,11 @@ export function Dashboard() {
 
   const onHandleUp = () => {
     const d = drag.current;
-    if (!d) return;
+    if (!d) {return;}
     drag.current = null;
     setResizing(null);
     const widget = widgets.find((item) => item.kind === d.kind);
-    if (widget) setAnnouncement(`${nameOf(d.kind)} resized to ${String(Math.min(widget.w, d.cols))} × ${String(widget.h)}`);
+    if (widget) {setAnnouncement(`${nameOf(d.kind)} resized to ${String(Math.min(widget.w, d.cols))} × ${String(widget.h)}`);}
   };
 
   const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>, widget: Widget) => {
@@ -545,18 +538,18 @@ export function Dashboard() {
       ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
     };
     const move = moves[event.key];
-    if (!move) return;
+    if (!move) {return;}
     event.preventDefault();
     const now = footprint(widget, cols);
     const w = clamp(now.w + move[0], 1, cols);
     const h = clamp(now.h + move[1], 1, MAX_H);
-    if (w === now.w && h === now.h) return;
-    if (resize(widget.kind, [[w, h]])) setAnnouncement(`${nameOf(widget.kind)} resized to ${String(w)} × ${String(h)}`);
-    else setAnnouncement(`No room: ${nameOf(widget.kind)} stays ${String(now.w)} × ${String(now.h)}`);
+    if (w === now.w && h === now.h) {return;}
+    if (resize(widget.kind, [[w, h]])) {setAnnouncement(`${nameOf(widget.kind)} resized to ${String(w)} × ${String(h)}`);}
+    else {setAnnouncement(`No room: ${nameOf(widget.kind)} stays ${String(now.w)} × ${String(now.h)}`);}
   };
 
   const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape') {return;}
     setMenuOpen(false);
     focusNext.current = 'add';
   };
@@ -601,7 +594,7 @@ export function Dashboard() {
             const name = nameOf(widget.kind);
             return (
               <li key={widget.kind}
-                ref={(el) => { if (el) cells.current.set(widget.kind, el); else cells.current.delete(widget.kind); }}
+                ref={(el) => { if (el) {cells.current.set(widget.kind, el);} else {cells.current.delete(widget.kind);} }}
                 className={s['cell']}
                 data-w={widget.collapsed ? 1 : widget.w}
                 data-h={widget.collapsed ? 1 : widget.h}

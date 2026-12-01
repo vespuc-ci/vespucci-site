@@ -1,5 +1,7 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { getProject, type ProjectId } from './content';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { getProject } from './content';
+import type { ProjectId } from './content';
 import { demos } from './demos';
 import s from './DecisionPanel.module.css';
 
@@ -16,7 +18,7 @@ interface Props {
 export default function DecisionPanel({ project: projectId }: Props) {
   const project = getProject(projectId);
   const [selected, setSelected] = useState(0);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const features = project.features;
   // `at` keeps the empty case typed: a project without features has no active one.
   const feature = features.at(selected) ?? features.at(0);
@@ -25,7 +27,7 @@ export default function DecisionPanel({ project: projectId }: Props) {
 
   const select = (index: number) => {
     const count = features.length;
-    if (count === 0) return;
+    if (count === 0) {return;}
     const next = (index + count) % count;
     setSelected(next);
     tabs.current[next]?.focus();
@@ -39,7 +41,7 @@ export default function DecisionPanel({ project: projectId }: Props) {
       End: features.length - 1,
     };
     const target = moves[event.key];
-    if (target === undefined) return;
+    if (target === undefined) {return;}
     event.preventDefault();
     select(target);
   };

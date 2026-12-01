@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { buttonClass, Demo } from './kit/Demo';
 import kit from './kit/Demo.module.css';
 import s from './CardLoop.module.css';
@@ -17,7 +18,7 @@ interface Shop {
   readonly name: string;
   /** Percent off the bill for cardholders. */
   readonly off: number;
-  readonly baskets: readonly Basket[];
+  readonly baskets: ReadonlyArray<Basket>;
 }
 
 interface Receipt {
@@ -34,7 +35,7 @@ type Scan = 'idle' | 'scanning' | 'valid';
 const CARD_PRICE = 25;
 const CLUB = 'Robotics Club';
 
-const SHOPS: readonly Shop[] = [
+const SHOPS: ReadonlyArray<Shop> = [
   {
     id: 'cafe', icon: '☕\uFE0F', name: 'Café', off: 20,
     baskets: [{ item: 'Latte & cake', min: 9, max: 14 }, { item: 'Brunch for two', min: 24, max: 34 }, { item: 'Lunch', min: 12, max: 18 }],
@@ -59,12 +60,12 @@ const EASE = 'cubic-bezier(.22,1,.36,1)';
 const cents = (value: number) => Math.round(value * 100) / 100;
 const money = (value: number) => `$${value.toFixed(2)}`;
 const dollars = (value: number) => `$${String(Math.round(value))}`;
-const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)] ?? (items[0] as T);
+const pick = <T,>(items: ReadonlyArray<T>): T => items[Math.floor(Math.random() * items.length)] ?? (items[0] as T);
 
 /** A fixed, QR-looking module grid: three finder squares plus seeded noise. Same on server and client. */
 const QR_SIZE = 21;
-const QR_MODULES: readonly (readonly [number, number])[] = (() => {
-  const cells: [number, number][] = [];
+const QR_MODULES: ReadonlyArray<readonly [number, number]> = (() => {
+  const cells: Array<[number, number]> = [];
   let seed = 7;
   const finder = (x: number, y: number) => {
     for (const [ox, oy] of [[0, 0], [QR_SIZE - 7, 0], [0, QR_SIZE - 7]] as const) {
@@ -80,8 +81,8 @@ const QR_MODULES: readonly (readonly [number, number])[] = (() => {
   for (let y = 0; y < QR_SIZE; y++) {
     for (let x = 0; x < QR_SIZE; x++) {
       const fixed = finder(x, y);
-      seed = (seed * 16807) % 2147483647;
-      if (fixed === 'on' || (fixed === null && seed % 100 < 46)) cells.push([x, y]);
+      seed = (seed * 16_807) % 2_147_483_647;
+      if (fixed === 'on' || (fixed === null && seed % 100 < 46)) {cells.push([x, y]);}
     }
   }
   return cells;
@@ -108,7 +109,7 @@ function useTween(target: number, reduce: boolean) {
       const value = from + (target - from) * (1 - (1 - t) ** 3);
       fromRef.current = value;
       setShown(value);
-      if (t < 1) frame = requestAnimationFrame(step);
+      if (t < 1) {frame = requestAnimationFrame(step);}
     };
     frame = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(frame); };
@@ -174,7 +175,7 @@ export function CardLoop() {
   /** Centre of an element, relative to the demo root, measured now so it works in every layout. */
   const centre = (element: Element | null | undefined, dy = 0): Point | null => {
     const root = rootRef.current;
-    if (!root || !element) return null;
+    if (!root || !element) {return null;}
     const outer = root.getBoundingClientRect();
     const box = element.getBoundingClientRect();
     return { x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 + dy };
@@ -183,7 +184,7 @@ export function CardLoop() {
   /** One token (coin, card, saving) travelling between two parts of the stage. Skipped under reduced motion. */
   const fly = async (from: Point | null, to: Point | null, kind: 'coin' | 'pass' | 'chip', text = '') => {
     const layer = fxRef.current;
-    if (reduceRef.current || !layer || !from || !to) return;
+    if (reduceRef.current || !layer || !from || !to) {return;}
     const token = document.createElement('span');
     token.className = `${s['token'] ?? ''} ${s[kind] ?? ''}`;
     token.textContent = text;
@@ -210,7 +211,7 @@ export function CardLoop() {
   };
 
   const buy = async () => {
-    if (!ready || busyRef.current) return;
+    if (!ready || busyRef.current) {return;}
     busyRef.current = true;
     setBusy(true);
     const first = !owned;
@@ -232,13 +233,13 @@ export function CardLoop() {
   };
 
   const visit = async (shop: Shop) => {
-    if (!ready) return;
+    if (!ready) {return;}
     if (!owned) {
       setNudge((value) => value + 1);
       setAnnouncement('Buy the card first.');
       return;
     }
-    if (busyRef.current) return;
+    if (busyRef.current) {return;}
     busyRef.current = true;
     setBusy(true);
 

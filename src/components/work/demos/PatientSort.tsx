@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Demo, buttonClass } from './kit/Demo';
 import kit from './kit/Demo.module.css';
-import { COUNTS, CROWD, LANE_BY_ID, LANE_IDS, NEEDS_ACTION, PATIENTS, type LaneId, type Patient } from './nightly';
+import { COUNTS, CROWD, LANE_BY_ID, LANE_IDS, NEEDS_ACTION, PATIENTS } from './nightly';
+import type { LaneId, Patient } from './nightly';
 import s from './PatientSort.module.css';
 
 /** Idle: a grey crowd. Scan: the line reads each patient. Fly: lanes fill. Sorted: inspectable. */
@@ -41,7 +43,7 @@ const NARROW: Readonly<Record<LaneId, Box>> = {
   none: { x: 1, y: 61, w: 98, h: 36 },
 };
 
-const GROUPS: Readonly<Record<LaneId, readonly Patient[]>> = {
+const GROUPS: Readonly<Record<LaneId, ReadonlyArray<Patient>>> = {
   call: PATIENTS.filter((patient) => patient.lane === 'call'),
   assess: PATIENTS.filter((patient) => patient.lane === 'assess'),
   device: PATIENTS.filter((patient) => patient.lane === 'device'),
@@ -53,13 +55,13 @@ const SORTED_LINE = `${String(NEEDS_ACTION)} patients need action: ${String(COUN
 
 /** A lane box's glyph grid: lanes sit under their heading, the pile uses a wider grid. */
 function columnsFor(lane: LaneId, count: number, narrow: boolean): number {
-  if (lane === 'none') return narrow ? 8 : 10;
-  if (count <= 4) return 2;
-  if (count <= 6) return 3;
+  if (lane === 'none') {return narrow ? 8 : 10;}
+  if (count <= 4) {return 2;}
+  if (count <= 6) {return 3;}
   return 4;
 }
 
-function slots(box: Box, count: number, cols: number, lane: LaneId): readonly Point[] {
+function slots(box: Box, count: number, cols: number, lane: LaneId): ReadonlyArray<Point> {
   const pile = lane === 'none';
   const padX = pile ? 0.035 : 0.09;
   const padTop = pile ? 0.26 : 0.34;
@@ -102,8 +104,8 @@ const TARGETS_NARROW = targetsFor(true);
 const useMeasure = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 function alignFor(x: number): 'start' | 'center' | 'end' {
-  if (x < 17) return 'start';
-  if (x > 83) return 'end';
+  if (x < 17) {return 'start';}
+  if (x > 83) {return 'end';}
   return 'center';
 }
 
@@ -116,11 +118,11 @@ export function PatientSort() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const reduceRef = useRef(false);
-  const timers = useRef<number[]>([]);
+  const timers = useRef<Array<number>>([]);
 
   useMeasure(() => {
     const node = rootRef.current;
-    if (!node) return undefined;
+    if (!node) {return undefined;}
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const measure = () => {
       const width = node.clientWidth;
@@ -161,7 +163,7 @@ export function PatientSort() {
   const crowd = narrow ? CROWD.narrow : CROWD.wide;
 
   const sync = () => {
-    if (!ready || busy) return;
+    if (!ready || busy) {return;}
     setActive(null);
     if (phase === 'sorted') {
       setPhase('idle');
@@ -181,7 +183,7 @@ export function PatientSort() {
     }, SCAN_MS + FLY_MS);
   };
 
-  const open = (id: string) => { if (inspect) setActive(id); };
+  const open = (id: string) => { if (inspect) {setActive(id);} };
   const close = (id: string) => { setActive((current) => (current === id ? null : current)); };
 
   const stage = (

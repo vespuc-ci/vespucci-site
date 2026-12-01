@@ -1,4 +1,5 @@
-import { useEffect, useReducer, useState, type KeyboardEvent } from 'react';
+import { useEffect, useReducer, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Button, Demo } from './kit/Demo';
 import s from './kit/stage.module.css';
 import m from './DataMap.module.css';
@@ -36,11 +37,11 @@ const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 
 /** Illustrative land-use mix in hectares. Not derived from the map value: the pie is a second, independent lens. */
 const LAND_USE = ['Residential', 'Green space', 'Commercial', 'Transport', 'Industrial'] as const;
 /** Plausible share ranges per category, in the order above. */
-const LAND_USE_RANGE: readonly (readonly [number, number])[] = [[28, 52], [8, 30], [6, 22], [10, 18], [2, 20]];
+const LAND_USE_RANGE: ReadonlyArray<readonly [number, number]> = [[28, 52], [8, 30], [6, 22], [10, 18], [2, 20]];
 const HA_PER_DISTRICT = 120;
 
 /** Splits a total into integer parts that keep the given weights and still add up exactly. */
-function split(total: number, weights: readonly number[]): number[] {
+function split(total: number, weights: ReadonlyArray<number>): Array<number> {
   const sum = weights.reduce((a, b) => a + b, 0);
   const parts = weights.map((w) => Math.floor((w / sum) * total));
   const order = weights.map((w, i) => ({ i, rest: (w / sum) * total - (parts[i] ?? 0) })).sort((a, b) => b.rest - a.rest);
@@ -53,10 +54,10 @@ function split(total: number, weights: readonly number[]): number[] {
 }
 
 /** All districts: fixed, so server and browser render the same pie. */
-const ALL_LAND_USE: readonly number[] = split(COUNT * HA_PER_DISTRICT, [38, 22, 14, 15, 11]);
+const ALL_LAND_USE: ReadonlyArray<number> = split(COUNT * HA_PER_DISTRICT, [38, 22, 14, 15, 11]);
 
 /** A district's mix: rolled on every click, inside each category's plausible range. */
-export function randomLandUse(): number[] {
+export function randomLandUse(): Array<number> {
   const total = 80 + Math.round(Math.random() * 90);
   return split(total, LAND_USE_RANGE.map(([lo, hi]) => lo + Math.random() * (hi - lo)));
 }
@@ -73,14 +74,14 @@ export interface State {
   readonly col: number;
   readonly selected: Cell | null;
   /** Hectares per LAND_USE category for the current scope. */
-  readonly landUse: readonly number[];
+  readonly landUse: ReadonlyArray<number>;
 }
 
 export type Action =
   | { readonly type: 'mode'; readonly mode: Mode }
   | { readonly type: 'move'; readonly dRow: number; readonly dCol: number }
   | { readonly type: 'point'; readonly row: number; readonly col: number }
-  | { readonly type: 'toggle'; readonly row: number; readonly col: number; readonly landUse: readonly number[] }
+  | { readonly type: 'toggle'; readonly row: number; readonly col: number; readonly landUse: ReadonlyArray<number> }
   | { readonly type: 'clear' };
 
 export const initialState: State = {
@@ -101,7 +102,7 @@ export function reducer(state: State, action: Action): State {
     case 'move':
       return { ...state, row: clamp(state.row + action.dRow), col: clamp(state.col + action.dCol) };
     case 'point':
-      if (action.row === state.row && action.col === state.col) return state;
+      if (action.row === state.row && action.col === state.col) {return state;}
       return { ...state, row: action.row, col: action.col };
     case 'toggle': {
       const cursor = { row: action.row, col: action.col };
@@ -111,7 +112,7 @@ export function reducer(state: State, action: Action): State {
       return { ...state, ...cursor, selected: cursor, landUse: action.landUse };
     }
     case 'clear':
-      if (!state.selected) return state;
+      if (!state.selected) {return state;}
       return { ...state, selected: null, landUse: ALL_LAND_USE };
   }
 }
@@ -232,7 +233,7 @@ function slicePath(from: number, to: number) {
 
 const pctOf = (part: number, total: number) => `${String(Math.round((part / total) * 100))}%`;
 
-function LandUsePie({ scope, landUse }: { readonly scope: string; readonly landUse: readonly number[] }) {
+function LandUsePie({ scope, landUse }: { readonly scope: string; readonly landUse: ReadonlyArray<number> }) {
   const total = landUse.reduce((a, b) => a + b, 0);
   let angle = 0;
   const slices = landUse.map((ha, i) => {
@@ -369,12 +370,12 @@ export function DataMap() {
       return;
     }
     if (event.key === 'Escape') {
-      if (state.selected) event.preventDefault();
+      if (state.selected) {event.preventDefault();}
       dispatch({ type: 'clear' });
       return;
     }
     const move = KEYS[event.key];
-    if (!move) return;
+    if (!move) {return;}
     event.preventDefault();
     dispatch({ type: 'move', dRow: move[0], dCol: move[1] });
   };

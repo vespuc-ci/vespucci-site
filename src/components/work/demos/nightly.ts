@@ -11,14 +11,14 @@ export interface Lane {
   readonly brand: string;
 }
 
-export const LANES: readonly Lane[] = [
+export const LANES: ReadonlyArray<Lane> = [
   { id: 'call', label: 'Call for appointment', brand: '#2f6fdf' },
   { id: 'assess', label: 'New assessment needed', brand: '#d99a00' },
   { id: 'device', label: 'Device upgrade due', brand: '#7a4fd6' },
   { id: 'risk', label: 'Return risk', brand: '#d6453d' },
 ];
 
-export const LANE_IDS: readonly LaneId[] = ['call', 'assess', 'device', 'risk', 'none'];
+export const LANE_IDS: ReadonlyArray<LaneId> = ['call', 'assess', 'device', 'risk', 'none'];
 
 export const LANE_BY_ID: Readonly<Record<string, Lane>> = Object.fromEntries(
   LANES.map((lane) => [lane.id, lane]),
@@ -52,7 +52,7 @@ export interface Crowd {
   readonly narrow: ReadonlyMap<string, Point>;
 }
 
-const NAMES: readonly string[] = [
+const NAMES: ReadonlyArray<string> = [
   'Ada Y.', 'Baran K.', 'Ceren A.', 'Deniz S.', 'Efe T.', 'Elif M.', 'Emre B.', 'Gizem D.',
   'Hakan U.', 'Ipek R.', 'Kaan Ö.', 'Lara Ç.', 'Leo P.', 'Lena F.', 'Mia S.', 'Murat A.',
   'Nazlı E.', 'Noah W.', 'Omar H.', 'Özge K.', 'Priya N.', 'Rana T.', 'Selin K.', 'Sina Y.',
@@ -67,11 +67,11 @@ const NAMES: readonly string[] = [
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
+    state = (state + 0x6d_2b_79_f5) >>> 0;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   };
 }
 
@@ -102,12 +102,12 @@ function crowd(seed: number, layout: 'wide' | 'narrow', count: number): Readonly
   const margin = 5;
   const cellW = (100 - margin * 2) / cols;
   const cellH = (100 - margin * 2) / rows;
-  const cells: Point[] = [];
+  const cells: Array<Point> = [];
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < cols; col += 1) {
       const x = margin + cellW * (col + 0.5 + (rand() - 0.5) * 0.7);
       const y = margin + cellH * (row + 0.5 + (rand() - 0.5) * 0.7);
-      if (x < BUTTON_CORNER[layout].x && y < BUTTON_CORNER[layout].y) continue;
+      if (x < BUTTON_CORNER[layout].x && y < BUTTON_CORNER[layout].y) {continue;}
       cells.push({ x, y });
     }
   }
@@ -115,7 +115,7 @@ function crowd(seed: number, layout: 'wide' | 'narrow', count: number): Readonly
     const swap = Math.floor(rand() * (index + 1));
     const held = cells[index];
     const other = cells[swap];
-    if (held === undefined || other === undefined) continue;
+    if (held === undefined || other === undefined) {continue;}
     cells[index] = other;
     cells[swap] = held;
   }
@@ -166,8 +166,8 @@ function reasonFor(lane: LaneId, n: number): string {
   }
 }
 
-function build(): readonly Patient[] {
-  const patients: Patient[] = [];
+function build(): ReadonlyArray<Patient> {
+  const patients: Array<Patient> = [];
   let index = 0;
   for (const lane of LANE_IDS) {
     for (let n = 0; n < COUNTS[lane]; n += 1) {
@@ -183,12 +183,12 @@ function build(): readonly Patient[] {
   return patients;
 }
 
-export const PATIENTS: readonly Patient[] = build();
+export const PATIENTS: ReadonlyArray<Patient> = build();
 
 /** The crowd for the wide demo column and for the narrow, stacked one. */
 export const CROWD: Crowd = {
-  wide: crowd(0x51c7a11, 'wide', PATIENTS.length),
-  narrow: crowd(0x2b9e57, 'narrow', PATIENTS.length),
+  wide: crowd(0x5_1c_7a_11, 'wide', PATIENTS.length),
+  narrow: crowd(0x2b_9e_57, 'narrow', PATIENTS.length),
 };
 
 export const NEEDS_ACTION = PATIENTS.length - COUNTS.none;

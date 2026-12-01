@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { buttonClass, Demo } from './kit/Demo';
 import { WindowDots } from './MiniShop';
 import f from './framework.module.css';
@@ -17,10 +18,10 @@ interface Target {
   /** Brand colour; Next.js uses ink because its brand black vanishes on the dark theme. */
   readonly color: string;
   readonly file: string;
-  readonly code: readonly string[];
+  readonly code: ReadonlyArray<string>;
 }
 
-const TARGETS: readonly Target[] = [
+const TARGETS: ReadonlyArray<Target> = [
   {
     id: 'react',
     name: 'React',
@@ -140,7 +141,7 @@ function Line({ text }: { readonly text: string }) {
   return (
     <span className={k['line']}>
       {parts.map((part, index) => {
-        if (index % 2 === 0) return part;
+        if (index % 2 === 0) {return part;}
         const kind = part.startsWith('//') ? 'comment' : part.startsWith("'") || part.startsWith('"') ? 'string' : 'keyword';
         return <span key={index} className={k[kind]}>{part}</span>;
       })}
@@ -163,13 +164,13 @@ export function AnyFramework() {
   const busRef = useRef<SVGSVGElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<Partial<Record<TargetId, HTMLButtonElement | null>>>({});
-  const timers = useRef<number[]>([]);
-  const anims = useRef<Animation[]>([]);
+  const timers = useRef<Array<number>>([]);
+  const anims = useRef<Array<Animation>>([]);
 
   const clearRun = useCallback(() => {
-    for (const timer of timers.current) window.clearTimeout(timer);
+    for (const timer of timers.current) {window.clearTimeout(timer);}
     timers.current = [];
-    for (const anim of anims.current) anim.cancel();
+    for (const anim of anims.current) {anim.cancel();}
     anims.current = [];
     overlayRef.current?.replaceChildren();
   }, []);
@@ -184,7 +185,7 @@ export function AnyFramework() {
     const core = coreRef.current;
     const overlay = overlayRef.current;
     const node = nodeRefs.current[id];
-    if (wrap === null || core === null || overlay === null || node === null || node === undefined) return;
+    if (wrap === null || core === null || overlay === null || node === null || node === undefined) {return;}
 
     const wrapRect = wrap.getBoundingClientRect();
     const coreRect = core.getBoundingClientRect();
@@ -206,7 +207,7 @@ export function AnyFramework() {
     const turn = down / total;
     const reach = (down + across) / total;
 
-    const keyframes: Keyframe[] = [
+    const keyframes: Array<Keyframe> = [
       { transform: `translate(${String(startX)}px, ${String(startY)}px)`, offset: 0 },
       { transform: `translate(${String(startX)}px, ${String(junctionY)}px)`, offset: turn },
       { transform: `translate(${String(targetX)}px, ${String(junctionY)}px)`, offset: reach },
@@ -216,7 +217,7 @@ export function AnyFramework() {
     for (let grain = 0; grain < GRAINS_PER_TARGET; grain += 1) {
       const dot = document.createElement('span');
       dot.className = f['grain'] ?? '';
-      overlay.appendChild(dot);
+      overlay.append(dot);
       const anim = dot.animate(keyframes, {
         duration: GRAIN_MS,
         delay: grain * GRAIN_GAP_MS,
@@ -227,7 +228,7 @@ export function AnyFramework() {
       anim.onfinish = () => {
         dot.remove();
         const index = anims.current.indexOf(anim);
-        if (index >= 0) anims.current.splice(index, 1);
+        if (index >= 0) {anims.current.splice(index, 1);}
       };
     }
   };
@@ -252,8 +253,7 @@ export function AnyFramework() {
 
     TARGETS.forEach((item, index) => {
       const spawnAt = BUILD_MS + index * STAGGER_MS;
-      timers.current.push(window.setTimeout(() => { spawnGrains(item.id); }, spawnAt));
-      timers.current.push(window.setTimeout(() => {
+      timers.current.push(window.setTimeout(() => { spawnGrains(item.id); }, spawnAt), window.setTimeout(() => {
         setDone((previous) => {
           const next = new Set(previous);
           next.add(item.id);

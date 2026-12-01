@@ -227,7 +227,7 @@ const layers = ['top', 'bottom'] as const;
     const aim = (px: number, py: number, jump = false) => {
       tx = px; ty = py;
       if (jump) { x = px; y = py; paint(); }
-      if (!frame) frame = requestAnimationFrame(step);
+      if (!frame) {frame = requestAnimationFrame(step);}
     };
     // Rest position on touch screens: centred over the Americas.
     const park = () => {
@@ -244,18 +244,18 @@ const layers = ['top', 'bottom'] as const;
       aim(e.clientX - h.left, e.clientY - h.top, first);
     });
     hero.addEventListener('pointerleave', (e) => {
-      if (e.pointerType === 'mouse') hero.classList.remove('lensing');
-      else park();
+      if (e.pointerType === 'mouse') {hero.classList.remove('lensing');}
+      else {park();}
     });
-    hero.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') park(); });
+    hero.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') {park();} });
     hero.addEventListener('pointercancel', park);
 
     const sync = () => {
-      if (coarse.matches) park();
-      else hero.classList.remove('lensing');
+      if (coarse.matches) {park();}
+      else {hero.classList.remove('lensing');}
     };
     coarse.addEventListener('change', sync);
-    addEventListener('resize', () => { if (coarse.matches) park(); });
+    addEventListener('resize', () => { if (coarse.matches) {park();} });
     sync();
   }
 </script>

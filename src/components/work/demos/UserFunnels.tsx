@@ -9,14 +9,14 @@ const COUNT_MS = 600;
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
 /** Counts tick from what's on screen to the server's answer; with reduced motion they swap in one frame. */
-function useCountUp(targets: readonly (number | null)[]): readonly (number | null)[] {
+function useCountUp(targets: ReadonlyArray<number | null>): ReadonlyArray<number | null> {
   const [shown, setShown] = useState(targets);
   const current = useRef(targets);
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let fallback = 0;
     const from = current.current.map((value) => {
-      if (value !== null) fallback = value;
+      if (value !== null) {fallback = value;}
       return value ?? fallback;
     });
     const start = performance.now();
@@ -25,13 +25,13 @@ function useCountUp(targets: readonly (number | null)[]): readonly (number | nul
       const t = reduce ? 1 : Math.min(1, (now - start) / COUNT_MS);
       const k = easeOut(t);
       const next = targets.map((to, i) => {
-        if (to === null) return null;
+        if (to === null) {return null;}
         const origin = from[i] ?? to;
         return Math.round(origin + (to - origin) * k);
       });
       current.current = next;
       setShown(next);
-      if (t < 1) frame = window.requestAnimationFrame(tick);
+      if (t < 1) {frame = window.requestAnimationFrame(tick);}
     };
     frame = window.requestAnimationFrame(tick);
     return () => { window.cancelAnimationFrame(frame); };
@@ -49,7 +49,7 @@ export function UserFunnels() {
     setReady(true);
     const pending = timers.current;
     return () => {
-      for (const timer of pending) window.clearTimeout(timer);
+      for (const timer of pending) {window.clearTimeout(timer);}
       pending.clear();
     };
   }, []);
@@ -57,7 +57,7 @@ export function UserFunnels() {
   /** Every change to the funnel or to the stored users is a round trip; the server's answer is drawn as is. */
   const { request, active, tally, result, note } = state;
   useEffect(() => {
-    if (!request.pending) return;
+    if (!request.pending) {return;}
     const { id } = request;
     const timer = window.setTimeout(() => {
       timers.current.delete(timer);
@@ -80,7 +80,7 @@ export function UserFunnels() {
   };
 
   let live = '';
-  if (refused) live = 'A funnel needs two steps.';
+  if (refused) {live = 'A funnel needs two steps.';}
   else if (note !== '' && !request.pending) {
     live = `${note} Server answered: ${numbers.format(result.counts[0] ?? 0)} signed up → ${numbers.format(result.counts[last] ?? 0)} ${(STEPS[last] ?? '').toLowerCase()}.`;
   }

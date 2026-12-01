@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { LANES, PATIENTS, PATIENT_ORDER, type PatientId } from './casefiles';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { LANES, PATIENTS, PATIENT_ORDER } from './casefiles';
+import type { PatientId } from './casefiles';
 import { Demo } from './kit/Demo';
 import kit from './kit/Demo.module.css';
 import s from './PatientAssistant.module.css';
@@ -59,7 +61,7 @@ export function PatientAssistant() {
 
   // Runs on mount and whenever the patient changes; re-picking the same patient is a no-op in select().
   useEffect(() => {
-    if (!ready) return;
+    if (!ready) {return;}
     const timers = timersRef.current;
     const later = (run: () => void, ms: number) => {
       const timer = window.setTimeout(() => { timers.delete(timer); run(); }, ms);
@@ -104,7 +106,7 @@ export function PatientAssistant() {
   }, [pid, ready, reduce]);
 
   const select = (next: PatientId) => {
-    if (next === pid) return;
+    if (next === pid) {return;}
     setPid(next);
   };
 
@@ -174,7 +176,7 @@ export function PatientAssistant() {
                 ) : (
                   <div className={s['insights']}>
                     {patient.insights.map((insight, index) => {
-                      if (index >= revealed) return null;
+                      if (index >= revealed) {return null;}
                       const parts = insight.reason.split(' ');
                       const shown = words[insight.id] ?? 0;
                       return (

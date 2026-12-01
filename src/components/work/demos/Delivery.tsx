@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Demo } from './kit/Demo';
-import { chipText, MiniShop, type ShopCall } from './MiniShop';
+import { chipText, MiniShop } from './MiniShop';
+import type { ShopCall } from './MiniShop';
 import k from './sdk.module.css';
 
 export const BATCH_SIZE = 5;
@@ -24,11 +25,11 @@ export interface Chip {
 
 export interface Batch {
   readonly id: number;
-  readonly chips: readonly Chip[];
+  readonly chips: ReadonlyArray<Chip>;
 }
 
 export interface State {
-  readonly queue: readonly Chip[];
+  readonly queue: ReadonlyArray<Chip>;
   readonly tracked: number;
   readonly delivered: number;
   /** The most recent batch to reach the server. */
@@ -68,12 +69,12 @@ export function reducer(state: State, action: Action): State {
         nextId: state.nextId + 1,
         tracked: state.tracked + 1,
       };
-      if (queue.length >= BATCH_SIZE) return scheduleAttempt(next, 0);
+      if (queue.length >= BATCH_SIZE) {return scheduleAttempt(next, 0);}
       return state.nextAttemptMs === null ? scheduleAttempt(next, BATCH_WINDOW_MS) : next;
     }
     case 'attempt': {
-      if (action.schedule !== state.schedule) return state;
-      if (state.queue.length === 0) return { ...state, nextAttemptMs: null };
+      if (action.schedule !== state.schedule) {return state;}
+      if (state.queue.length === 0) {return { ...state, nextAttemptMs: null };}
       const chips = state.queue.slice(0, BATCH_SIZE);
       const rest = state.queue.slice(BATCH_SIZE);
       const next: State = {
@@ -101,8 +102,8 @@ export function Delivery() {
   const serverRef = useRef<HTMLDivElement>(null);
   const grainsRef = useRef<HTMLDivElement>(null);
   const dotsRef = useRef<HTMLDivElement>(null);
-  const animationsRef = useRef<Animation[]>([]);
-  const timersRef = useRef<number[]>([]);
+  const animationsRef = useRef<Array<Animation>>([]);
+  const timersRef = useRef<Array<number>>([]);
   const receivingTimerRef = useRef<number | null>(null);
   const lastBatchRef = useRef<number | null>(null);
   const deliveredRef = useRef(state.delivered);
@@ -111,7 +112,7 @@ export function Delivery() {
   useEffect(() => { setReady(true); }, []);
 
   useEffect(() => {
-    if (state.nextAttemptMs === null) return undefined;
+    if (state.nextAttemptMs === null) {return undefined;}
     const { schedule } = state;
     const timer = window.setTimeout(() => { dispatch({ type: 'attempt', schedule }); }, state.nextAttemptMs);
     return () => { window.clearTimeout(timer); };
@@ -127,7 +128,7 @@ export function Delivery() {
 
   useEffect(() => {
     const batch = state.batch;
-    if (!batch || lastBatchRef.current === batch.id) return;
+    if (!batch || lastBatchRef.current === batch.id) {return;}
     lastBatchRef.current = batch.id;
 
     const target = deliveredRef.current;
@@ -137,7 +138,7 @@ export function Delivery() {
     const startReceiving = () => {
       setReceiving(true);
       setShown(target);
-      if (receivingTimerRef.current !== null) window.clearTimeout(receivingTimerRef.current);
+      if (receivingTimerRef.current !== null) {window.clearTimeout(receivingTimerRef.current);}
       const stop = window.setTimeout(() => { setReceiving(false); }, RECEIVING_MS);
       receivingTimerRef.current = stop;
       timersRef.current.push(stop);
@@ -178,7 +179,7 @@ export function Delivery() {
     for (let index = 0; index < count; index += 1) {
       const grain = document.createElement('span');
       grain.className = k['grain'] ?? '';
-      layer.appendChild(grain);
+      layer.append(grain);
       const jitter = JITTER[index % JITTER.length] ?? 0;
       const startX = dotsRect ? dotsRect.left - hostRect.left + 3 + index * 10 : pipeX;
       const startY = dotsRect ? (dotsRect.top + dotsRect.bottom) / 2 - hostRect.top : pipeY;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { BY_DISTRICT, BY_MONTH, BY_USE, LAND_USE, MONTHS, STEPS, TOTAL_HA, percentages } from './pipeline';
 import { buttonClass } from './kit/Demo';
 import s from './Workbench.module.css';
@@ -97,24 +98,24 @@ export function Workbench() {
   /** Index of the last node the data has reached; LAST means the pipeline has finished. */
   const [reached, setReached] = useState(LAST);
   const [shown, setShown] = useState(true);
-  const timers = useRef<number[]>([]);
+  const timers = useRef<Array<number>>([]);
   const running = reached < LAST || !shown;
 
   useEffect(() => {
     setReady(true);
     const pending = timers.current;
-    return () => { for (const t of pending) window.clearTimeout(t); };
+    return () => { for (const t of pending) {window.clearTimeout(t);} };
   }, []);
 
   const run = () => {
-    for (const t of timers.current) window.clearTimeout(t);
+    for (const t of timers.current) {window.clearTimeout(t);}
     timers.current = [];
     setShown(false);
     setReached(-1);
     STEPS.forEach((_, i) => {
       timers.current.push(window.setTimeout(() => {
         setReached(i);
-        if (i === LAST) setShown(true);
+        if (i === LAST) {setShown(true);}
       }, LEAVE_MS + i * HOP_MS));
     });
   };
@@ -130,7 +131,7 @@ export function Workbench() {
     <div className={s['wrap']}>
       <div className={s['stage']} style={{ '--hop': `${String(HOP_MS)}ms` } as CSSProperties}>
         <div className={s['top']}>
-          <button type="button" className={buttonClass('primary')} disabled={!ready} aria-disabled={running} onClick={() => { if (!running) run(); }}>
+          <button type="button" className={buttonClass('primary')} disabled={!ready} aria-disabled={running} onClick={() => { if (!running) {run();} }}>
             <span aria-hidden="true">▶</span> Run
           </button>
         </div>

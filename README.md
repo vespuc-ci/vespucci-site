@@ -18,7 +18,8 @@ This is a clean-slate rebuild. Only three things carry over: the motto, the sign
 
 - `astro/tsconfigs/strictest`, plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature` and `noImplicitOverride`.
 - `astro check` runs on TypeScript 6. It does not support TypeScript 7 yet, so keep `typescript@^6` until it does.
-- ESLint: `typescript-eslint` strict-type-checked and stylistic-type-checked, plus `eslint-plugin-astro`. Rules are type-aware inside `.astro` files too. Warnings fail the run.
+- Lint: oxlint with `@cloudflare/oxlint-config`, type-aware through `tsrs`. Type-aware rules cover `.ts`/`.tsx`; `.astro` frontmatter gets the syntactic rules only, and `astro check` type-checks it. Rules turned off are listed with reasons in `oxlint.config.ts`. Warnings fail the run.
+- Format: oxfmt (`bun run format`). Lefthook runs lint and format check on staged files, and checks Conventional Commit subjects.
 - All external data (frontmatter, env, JSON) is parsed with Zod at build time. No unchecked casts.
 
 ## Scripts
@@ -26,7 +27,7 @@ This is a clean-slate rebuild. Only three things carry over: the motto, the sign
 ```sh
 bun install
 bun run dev      # local dev server
-bun run verify   # check + lint + build (same as CI)
+bun run verify   # check + lint + format check + build (same as CI)
 ```
 
-CI (`.github/workflows/ci.yml`) runs check, lint and build on every PR and every push to `main`.
+CI (`.github/workflows/ci.yml`) runs check, lint, format check and build on every PR and every push to `main`.
