@@ -3,8 +3,8 @@ import DecisionPanel from './DecisionPanel';
 import { projects } from './content';
 ---
 <section class="work" aria-labelledby="work-title">
-  <h2 id="work-title">Six products we built.</h2>
-  <p class="intro">Two enterprise consoles, the analytics SDK behind one of them, two platforms we built end to end for clients, and our own 3D home planner. Each one starts with what it does; where there are tabs, they let you try the parts that make it work. Client code stays under NDA, so the demos rebuild the real behaviour with sample data.</p>
+  <h2 id="work-title">Selected work</h2>
+  <p class="intro">We build software for jobs like finding where customers abandon checkout, comparing data across districts and planning a room before moving furniture. Each case study shows what we built and lets you try part of the product. The demos use sample data and keep client code private.</p>
   {projects.map((project) => <DecisionPanel client:visible project={project.id} />)}
 </section>
 <style>
