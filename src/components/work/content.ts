@@ -10,6 +10,7 @@ export type DemoId =
   | 'dashboard'
   | 'one-scene'
   | 'open-house'
+  | 'card-loop'
   | 'patient-sort'
   | 'patient-assistant';
 
@@ -156,7 +157,16 @@ export const projects: readonly Project[] = [
       'Cards in Apple and Google Wallet stay up to date after changes',
       'A dashboard for each role: organisers, sellers, merchants, cardholders',
     ],
-    features: [],
+    features: [
+      {
+        demo: 'card-loop',
+        tab: 'Card in use',
+        title: 'The club, the cardholder and the shops all come out ahead.',
+        body:
+          'A supporter pays the club once for its card, and the club keeps the money. At a partner shop, the till scans the QR code on the card, the platform checks it is valid, and the discount comes off the bill, so the card pays for itself and shops win new customers.',
+        hint: 'Buy the card, then tap a shop.',
+      },
+    ],
   },
   {
     id: 'patient-console',
