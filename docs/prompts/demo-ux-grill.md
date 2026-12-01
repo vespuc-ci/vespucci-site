@@ -3,7 +3,7 @@
 Usage: copy everything below the line, replace `{{DEMO_ID}}` with one id from
 `src/components/work/content.ts` (`scoped-readout`, `user-funnels`,
 `delivery`, `server-safe`, `workbench`, `data-map`, `dashboard`, `one-scene`,
-`open-house`), and run one session per demo.
+`open-house`, `patient-sort`, `patient-assistant`), and run one session per demo.
 
 ---
 

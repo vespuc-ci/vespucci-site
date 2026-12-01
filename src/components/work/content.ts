@@ -9,7 +9,9 @@ export type DemoId =
   | 'data-map'
   | 'dashboard'
   | 'one-scene'
-  | 'open-house';
+  | 'open-house'
+  | 'patient-sort'
+  | 'patient-assistant';
 
 export type ProjectId =
   | 'tenant-console'
@@ -162,12 +164,30 @@ export const projects: readonly Project[] = [
     label: 'Patient retention console · Hearing care · Full stack',
     headline: 'Every morning, the patients worth a call.',
     summary:
-      "Hearing-aid clinics lose patients quietly: a missed follow-up, a warranty running out, a device sent back. The console pulls each clinic's records together, flags who needs attention today, and gives staff one view of every patient. We built all of it, and clinic staff use it every day.",
+      "Hearing-aid clinics lose patients quietly: a missed follow-up, a warranty running out, a device sent back. The console sits on top of the clinic's existing patient system, checks every patient each night, and sorts them into today's actions. We built all of it, and clinic staff use it every day.",
     facts: [
       'Daily worklists: follow-ups, warranties ending, likely returns',
-      "Each patient's history and next step, summarised by AI",
+      'An AI assistant suggests devices and next steps, with its reasons',
+      'Each clinic invites its own staff and sets their roles',
     ],
-    features: [],
+    features: [
+      {
+        demo: 'patient-sort',
+        tab: "Today's list",
+        title: 'Every night, a crowd becomes a to-do list.',
+        body:
+          "Each night the console reads the clinic's records and runs every patient through the same checks: last visit, warranty, device age, signs of a return. Patients who need something land in one of four lists, and everyone else stays out of the way.",
+        hint: 'Sync, then hover a patient.',
+      },
+      {
+        demo: 'patient-assistant',
+        tab: 'Assistant',
+        title: 'A second opinion before the patient walks in.',
+        body:
+          "A trained model reads each patient's history and suggests a device or a next step for the clinician. Every suggestion points back to the visits and tests behind it, so it can be checked in seconds.",
+        hint: 'Pick a patient, hover an insight.',
+      },
+    ],
   },
   {
     id: 'room-designer',

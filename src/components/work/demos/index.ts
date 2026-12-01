@@ -6,6 +6,8 @@ import { DataMap } from './DataMap';
 import { Delivery } from './Delivery';
 import { OneScene } from './OneScene';
 import { OpenHouse } from './OpenHouse';
+import { PatientAssistant } from './PatientAssistant';
+import { PatientSort } from './PatientSort';
 import { ScopedReadout } from './ScopedReadout';
 import { UserFunnels } from './UserFunnels';
 import { Workbench } from './Workbench';
@@ -21,4 +23,6 @@ export const demos: Readonly<Record<DemoId, ComponentType>> = {
   dashboard: Dashboard,
   'one-scene': OneScene,
   'open-house': OpenHouse,
+  'patient-sort': PatientSort,
+  'patient-assistant': PatientAssistant,
 };
