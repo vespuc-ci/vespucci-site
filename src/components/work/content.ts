@@ -38,6 +38,7 @@ export interface Project {
   readonly label: string;
   readonly headline: string;
   readonly summary: string;
+  readonly contribution: string;
   readonly facts: readonly string[];
   /** May be empty: the row then renders as a header only, no tabs. Demos to come. */
   readonly features: readonly Feature[];
@@ -47,186 +48,192 @@ export const projects: readonly Project[] = [
   {
     id: 'tenant-console',
     name: 'Product analytics console',
-    label: 'Product analytics console · Enterprise B2B',
-    headline: 'One console for everything an app reports back.',
+    label: 'Enterprise analytics',
+    headline: 'One dashboard for web and mobile analytics',
     summary:
-      'Companies add the SDK to their iOS, Android and web apps. This console is where they see what happened: users, sessions, funnels, retention, revenue and crashes. We built its frontend.',
+      'Product teams can check live traffic, see where people abandon checkout and track whether users come back, across their websites and mobile apps.',
+    contribution:
+      'We built the reporting interface and made it work for two distinct brands without maintaining separate frontends.',
     facts: [
-      '11-widget project dashboard and 6 analytics sections',
-      'English and Arabic, with full right-to-left layout',
-      'Two brands from one codebase, both built on every branch',
+      '11 dashboard widgets and six reporting sections',
+      'English and Arabic, with a right-to-left layout for Arabic',
     ],
     features: [
       {
         demo: 'scoped-readout',
-        tab: 'Real-time',
-        title: 'Watch users arrive.',
+        tab: 'Live activity',
+        title: 'See what users are doing right now',
         body:
-          'Web and mobile traffic land in one live view that refreshes every two seconds. A slow response is dropped if a newer one has already arrived, so old numbers never replace fresh ones.',
-        hint: 'Watch Web and iOS events land on the map.',
+          'The live view refreshes every two seconds. If a slow response arrives after a newer one, the interface keeps the fresher reading.',
+        hint: 'Watch sample web and iOS activity appear on the map.',
       },
       {
         demo: 'user-funnels',
-        tab: 'Funnels',
-        title: 'Draw the journey, see where users drop off.',
+        tab: 'Conversion funnels',
+        title: 'Find the step where customers stop',
         body:
-          'Product teams build a funnel by linking segments and steps, such as signed up, added to cart, paid. The server counts every step, and the console shows exactly where people leave.',
-        hint: 'Skip a step or add users, and the server recounts.',
+          'Teams choose the steps that matter, such as signing up, adding an item to the cart and paying. The server counts how many people reached each step, so teams know where to investigate.',
+        hint: 'Skip a step or simulate new users to see the counts change.',
       },
     ],
   },
   {
     id: 'analytics-sdk',
     name: 'Web analytics SDK',
-    label: 'Web analytics SDK · Script tag, React, Next.js, Vue',
-    headline: 'Analytics for any website, from one line of code.',
+    label: 'Analytics integration',
+    headline: 'Web tracking for a mobile analytics platform',
     summary:
-      'The platform already had native iOS and Android SDKs. We designed and built the web version: it records events, page views, errors and request timings, and sends them in the same format as mobile, so one backend reads all three.',
+      'Customers could already track activity on iOS and Android. They can now see what happens on their websites too: the pages people visit, the actions they take and the errors they encounter.',
+    contribution:
+      'We designed and built the browser SDK to send data in the same format as the mobile apps, so the platform could use its existing backend.',
     facts: [
-      '10 releases, v1.1 to v1.5',
-      'Script-tag bundle and npm package built from one TypeScript core',
-      'About 200 automated tests, including the published package',
+      'Script tag for plain websites; npm package for React, Next.js and Vue',
+      'About 200 automated tests, including tests of the published package',
     ],
     features: [
       {
         demo: 'delivery',
-        tab: 'Offline delivery',
-        title: 'No event gets lost.',
+        tab: 'Event delivery',
+        title: 'Send in batches and retry after a disconnect',
         body:
-          'Events wait in a queue and go out in batches. If the network drops, the queue is kept in the browser and sent when the connection returns. If the visitor closes the page, the last batch still goes out.',
-        hint: 'Shop around and watch events batch to the server.',
+          'The SDK groups events instead of making a request for every click. If the connection drops, it keeps queued events in the browser and retries when the visitor reconnects.',
+        hint: 'Add an item to the demo cart and watch its event join a batch.',
       },
       {
         demo: 'any-framework',
-        tab: 'Any framework',
-        title: 'Built once, fits every stack.',
+        tab: 'Installation options',
+        title: 'Different installs, the same tracking behaviour',
         body:
-          'Older sites add a script tag. React, Next.js and Vue apps install the npm package and get a small native binding with typed, autocompleted events. Every option runs the same core, so the data matches everywhere.',
-        hint: 'Pick a framework to see its integration code.',
+          'Plain websites can load a script tag. React, Next.js and Vue developers can install the package and get event names in their editor’s autocomplete. Both routes use the same tracking code.',
+        hint: 'Choose an installation option to see its code.',
       },
     ],
   },
   {
     id: 'geo-bi',
     name: 'Geospatial BI console',
-    label: 'Geospatial BI console · Public sector',
-    headline: 'From raw data to a map on the big screen.',
+    label: 'Public-sector reporting',
+    headline: 'Map dashboards for public-sector analysts',
     summary:
-      'Organisations connect their databases, file shares, Kafka streams and S3 storage, clean the data in a visual pipeline, and publish dashboards built around a map. We built the frontend, from data sources to the presenter screen.',
+      'Analysts can bring data from different systems together, prepare it for reporting and publish dashboards that show how a measure varies by district.',
+    contribution:
+      'We built the web interface for that entire workflow, from connecting data sources to presenting the finished dashboard.',
     facts: [
-      'Connects PostgreSQL, Samba, Kafka and S3 sources',
-      'Vector-tile maps with data-driven colour and 3D height',
-      'Presenter mode for the control-room screen',
+      'Connects PostgreSQL databases, Samba file shares, Kafka streams and S3 storage',
+      'Presenter mode for a control-room screen',
     ],
     features: [
       {
         demo: 'data-map',
-        tab: '3D map',
-        title: 'The map is the chart.',
+        tab: 'District maps',
+        title: 'Compare values by district, right on the map',
         body:
-          'Each district is coloured by its value, and in 3D its height shows the same number. Districts compare at a glance; select one to see where it sits in the distribution.',
-        hint: 'Click a district, then switch to 3D.',
+          'Colour shows each district’s value on the map; in 3D, height shows the same measure. Select a district to see how its value compares with the others.',
+        hint: 'Select a district, then switch to 3D.',
       },
       {
         demo: 'workbench',
-        tab: 'Pipeline',
-        title: 'Clean the data before anyone charts it.',
+        tab: 'Data preparation',
+        title: 'Prepare the numbers once for every chart',
         body:
-          'Analysts chain filters, groupings and calculations into a pipeline that runs left to right. Charts read only what comes out the end, so every widget shows the same cleaned numbers.',
-        hint: 'Press Run.',
+          'Analysts lay out filters, groupings and calculations in the order they should run. Separate charts can read from the same prepared dataset.',
+        hint: 'Choose Run to see how the source rows become district totals.',
       },
       {
         demo: 'dashboard',
         tab: 'Dashboard builder',
-        title: 'Dashboards without a developer.',
+        title: 'Assemble a dashboard without writing code',
         body:
-          'Users pick widgets from a catalogue and arrange them on a snapping grid. They can resize a widget, move it, or fold it into an icon and reopen it in the same spot.',
-        hint: 'Add a widget, then drag its corner.',
+          'Analysts can pick widgets from a catalogue and arrange them on a grid. They can resize a chart to give it more room or collapse it and reopen it in the same spot.',
+        hint: 'Choose Add widget, then drag the widget’s corner to resize it.',
       },
     ],
   },
   {
     id: 'card-platform',
     name: 'Fundraising card platform',
-    label: 'Fundraising card platform · Payments & wallets · Full stack',
-    headline: 'Sell a discount card in a minute, use it for a year.',
+    label: 'Fundraising and payments',
+    headline: 'Digital discount cards for school and club fundraisers',
     summary:
-      "Schools and clubs raise money by selling discount cards that local merchants honour. Supporters buy through a seller's link, the card lands in Apple or Google Wallet, and merchants scan it at the till. We built all of it, and organisations, sellers, merchants and cardholders use it every day.",
+      'Schools and clubs raise money by selling cards that unlock discounts at local shops. Supporters buy through a seller’s link, add the card to their phone wallet and show it at checkout.',
+    contribution:
+      'We built the platform end to end, from collecting payments and issuing wallet passes to checking whether a card is valid at the till.',
     facts: [
-      'Payment to wallet pass in one flow',
-      'Cards in Apple and Google Wallet stay up to date after changes',
-      'A dashboard for each role: organisers, sellers, merchants, cardholders',
+      'Passes stay up to date in Apple Wallet and Google Wallet',
+      'Separate dashboards for organisers, sellers, merchants and cardholders',
     ],
     features: [
       {
         demo: 'card-loop',
-        tab: 'Card in use',
-        title: 'The club, the cardholder and the shops all come out ahead.',
+        tab: 'Purchase and redemption',
+        title: 'Buy once, redeem at participating shops',
         body:
-          'A supporter pays the club once for its card, and the club keeps the money. At a partner shop, the till scans the QR code on the card, the platform checks it is valid, and the discount comes off the bill, so the card pays for itself and shops win new customers.',
-        hint: 'Buy the card, then tap a shop.',
+          'The platform checks the card when a shop scans its QR code. The merchant can confirm eligibility before applying the discount.',
+        hint: 'Buy the demo card, then select a shop to redeem an offer.',
       },
     ],
   },
   {
     id: 'patient-console',
     name: 'Patient retention console',
-    label: 'Patient retention console · Hearing care · Full stack',
-    headline: 'Every morning, the patients worth a call.',
+    label: 'Hearing care',
+    headline: 'Daily follow-up lists for hearing clinics',
     summary:
-      "Hearing-aid clinics lose patients quietly: a missed follow-up, a warranty running out, a device sent back. The console sits on top of the clinic's existing patient system, checks every patient each night, and sorts them into today's actions. We built all of it, and clinic staff use it every day.",
+      'Clinic staff can start the day with a list of patients who may need a call: someone overdue for a visit, someone whose warranty is ending or someone who may return a device.',
+    contribution:
+      'We built the console end to end. It works with the clinic’s existing patient system, so teams can plan outreach without moving to a new records system.',
     facts: [
-      'Daily worklists: follow-ups, warranties ending, likely returns',
-      'An AI assistant suggests devices and next steps, with its reasons',
-      'Each clinic invites its own staff and sets their roles',
+      'Nightly checks turn patient records into daily worklists',
+      'Each clinic can invite staff and set their roles',
     ],
     features: [
       {
         demo: 'patient-sort',
-        tab: "Today's list",
-        title: 'Every night, a crowd becomes a to-do list.',
+        tab: 'Daily worklists',
+        title: 'Find the patients who may need a call',
         body:
-          "Each night the console reads the clinic's records and runs every patient through the same checks: last visit, warranty, device age, signs of a return. Patients who need something land in one of four lists, and everyone else stays out of the way.",
-        hint: 'Sync, then hover a patient.',
+          'The nightly check reviews each patient’s last visit, warranty, device age and signs they might return the device. The console sorts flagged patients into four lists so staff can focus on the next action.',
+        hint: 'Choose Sync, then inspect a patient to see why they were flagged.',
       },
       {
         demo: 'patient-assistant',
-        tab: 'Assistant',
-        title: 'A second opinion before the patient walks in.',
+        tab: 'Clinician assistant',
+        title: 'See the records behind a suggested next step',
         body:
-          "A trained model reads each patient's history and suggests a device or a next step for the clinician. Every suggestion points back to the visits and tests behind it, so it can be checked in seconds.",
-        hint: 'Pick a patient, hover an insight.',
+          'The assistant can suggest a device or next step based on the patient’s history. It points to the relevant visits and tests so the clinician can check the reasoning before deciding.',
+        hint: 'Choose a demo patient, then select a suggestion to see the records behind it.',
       },
     ],
   },
   {
     id: 'room-designer',
     name: 'Room Designer',
-    label: 'Room Designer · 2D/3D home planner · Full stack',
-    headline: 'Plan a room, then walk through it.',
+    label: 'Room Designer',
+    headline: 'A 3D room planner you can share',
     summary:
-      'A browser app for arranging a home before moving any furniture. Draw the plan in 2D, walk through it in 3D, then send a private link so friends can visit and react. We built all of it: product, frontend, API, database and deployment.',
+      'Try a furniture layout before moving anything. Draw the floor plan in your browser, walk through it in 3D and share it privately to get a second opinion.',
+    contribution:
+      'We built Room Designer end to end, from shaping the product and building the editor to developing and deploying the API and database.',
     facts: [
-      '2D plan editor and 3D walkthrough in the browser',
-      'Live visits over WebSockets through private share links',
-      'Visitors need only a link, no account',
+      'Changes to walls and furniture carry through from 2D to 3D',
+      'Guests can visit live through a private link without creating an account',
     ],
     features: [
       {
         demo: 'one-scene',
-        tab: 'Two views',
-        title: 'Edit the plan, and the 3D view follows.',
+        tab: '2D plan and 3D view',
+        title: 'Change the floor plan and see it in 3D',
         body:
-          'The plan and the walkthrough read the same room data and build walls with the same geometry code, so the two views can never disagree.',
-        hint: 'Furnish the room, then roll the dice.',
+          'Both views read the same walls and furniture positions. Edit the floor plan and the walkthrough reflects the change, without having to rebuild the room in 3D.',
+        hint: 'Choose Furnish, then Shuffle to watch both views update.',
       },
       {
         demo: 'open-house',
-        tab: 'Open house',
-        title: 'Feedback with nothing to moderate.',
+        tab: 'Private visits',
+        title: 'Get feedback on the room or a single piece',
         body:
-          'Visitors respond with a fixed set of reactions, aimed at the whole room or at one piece of furniture. There is no free text to police, and only the owner sees the results.',
-        hint: 'Watch the room, tap a piece of furniture, or invite someone in.',
+          'A guest can react to the whole room or suggest moving the sofa. We used preset reactions instead of a comment thread, and only the room owner sees the results.',
+        hint: 'Invite a demo guest or select a piece of furniture to see a reaction.',
       },
     ],
   },

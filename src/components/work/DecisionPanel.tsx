@@ -8,7 +8,7 @@ interface Props {
 }
 
 /**
- * One project row. The header (headline, summary, facts) is shared by every tab;
+ * One project row. The header (headline, summary, contribution, facts) is shared by every tab;
  * the WAI-ARIA tabs swap only the feature copy and its demo. Every demo renders in a slot of one
  * fixed height (--demo-h), so no project or tab outweighs another. A project with no features
  * renders the header alone: no tablist, no panel, no demo.
@@ -52,9 +52,13 @@ export default function DecisionPanel({ project: projectId }: Props) {
           <h3 id={`${project.id}-headline`}>{project.headline}</h3>
           <p className={s['summary']}>{project.summary}</p>
         </div>
-        <ul className={s['facts']}>
-          {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
-        </ul>
+        <div>
+          <h4 className={`label ${s['label'] ?? ''}`}>What we built</h4>
+          <p className={s['summary']}>{project.contribution}</p>
+          <ul className={s['facts']}>
+            {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
+          </ul>
+        </div>
       </div>
       {feature !== undefined && ActiveDemo !== undefined && (
         <>
