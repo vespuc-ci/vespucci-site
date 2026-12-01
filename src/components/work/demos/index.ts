@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { DemoId } from '../content';
 import { AnyFramework } from './AnyFramework';
+import { CardLoop } from './CardLoop';
 import { Dashboard } from './Dashboard';
 import { DataMap } from './DataMap';
 import { Delivery } from './Delivery';
@@ -23,6 +24,7 @@ export const demos: Readonly<Record<DemoId, ComponentType>> = {
   dashboard: Dashboard,
   'one-scene': OneScene,
   'open-house': OpenHouse,
+  'card-loop': CardLoop,
   'patient-sort': PatientSort,
   'patient-assistant': PatientAssistant,
 };
