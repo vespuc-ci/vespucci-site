@@ -6,12 +6,12 @@ export interface LogLine {
 
 export interface Log {
   readonly next: number;
-  readonly lines: readonly LogLine[];
+  readonly lines: ReadonlyArray<LogLine>;
 }
 
 export const LOG_LIMIT = 3;
 
-export function appendLog(log: Log, ...texts: readonly string[]): Log {
+export function appendLog(log: Log, ...texts: ReadonlyArray<string>): Log {
   const added = texts.map((text, index) => ({ id: log.next + index, text }));
   return {
     next: log.next + texts.length,
@@ -19,6 +19,6 @@ export function appendLog(log: Log, ...texts: readonly string[]): Log {
   };
 }
 
-export function createLog(...texts: readonly string[]): Log {
+export function createLog(...texts: ReadonlyArray<string>): Log {
   return appendLog({ next: 0, lines: [] }, ...texts);
 }

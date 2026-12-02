@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
-import { Demo } from './kit/Demo';
-import { chipText, MiniShop, type ShopCall } from './MiniShop';
-import k from './sdk.module.css';
+import { useEffect, useReducer, useRef, useState } from "react";
+import { Demo } from "./kit/Demo";
+import { chipText, MiniShop } from "./MiniShop";
+import type { ShopCall } from "./MiniShop";
+import k from "./sdk.module.css";
 
 export const BATCH_SIZE = 5;
 /** A batch leaves this long after its first event, or as soon as it is full. */
@@ -24,11 +25,11 @@ export interface Chip {
 
 export interface Batch {
   readonly id: number;
-  readonly chips: readonly Chip[];
+  readonly chips: ReadonlyArray<Chip>;
 }
 
 export interface State {
-  readonly queue: readonly Chip[];
+  readonly queue: ReadonlyArray<Chip>;
   readonly tracked: number;
   readonly delivered: number;
   /** The most recent batch to reach the server. */
@@ -41,8 +42,8 @@ export interface State {
 }
 
 export type Action =
-  | { readonly type: 'track'; readonly call: ShopCall }
-  | { readonly type: 'attempt'; readonly schedule: number };
+  | { readonly type: "track"; readonly call: ShopCall }
+  | { readonly type: "attempt"; readonly schedule: number };
 
 export const initialState: State = {
   queue: [],
@@ -60,7 +61,7 @@ function scheduleAttempt(state: State, delay: number): State {
 
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case 'track': {
+    case "track": {
       const queue = [...state.queue, { id: state.nextId, text: chipText(action.call) }];
       const next: State = {
         ...state,
@@ -68,12 +69,18 @@ export function reducer(state: State, action: Action): State {
         nextId: state.nextId + 1,
         tracked: state.tracked + 1,
       };
-      if (queue.length >= BATCH_SIZE) return scheduleAttempt(next, 0);
+      if (queue.length >= BATCH_SIZE) {
+        return scheduleAttempt(next, 0);
+      }
       return state.nextAttemptMs === null ? scheduleAttempt(next, BATCH_WINDOW_MS) : next;
     }
-    case 'attempt': {
-      if (action.schedule !== state.schedule) return state;
-      if (state.queue.length === 0) return { ...state, nextAttemptMs: null };
+    case "attempt": {
+      if (action.schedule !== state.schedule) {
+        return state;
+      }
+      if (state.queue.length === 0) {
+        return { ...state, nextAttemptMs: null };
+      }
       const chips = state.queue.slice(0, BATCH_SIZE);
       const rest = state.queue.slice(BATCH_SIZE);
       const next: State = {
@@ -101,50 +108,73 @@ export function Delivery() {
   const serverRef = useRef<HTMLDivElement>(null);
   const grainsRef = useRef<HTMLDivElement>(null);
   const dotsRef = useRef<HTMLDivElement>(null);
-  const animationsRef = useRef<Animation[]>([]);
-  const timersRef = useRef<number[]>([]);
+  const animationsRef = useRef<Array<Animation>>([]);
+  const timersRef = useRef<Array<number>>([]);
   const receivingTimerRef = useRef<number | null>(null);
   const lastBatchRef = useRef<number | null>(null);
   const deliveredRef = useRef(state.delivered);
   deliveredRef.current = state.delivered;
 
-  useEffect(() => { setReady(true); }, []);
-
   useEffect(() => {
-    if (state.nextAttemptMs === null) return undefined;
-    const { schedule } = state;
-    const timer = window.setTimeout(() => { dispatch({ type: 'attempt', schedule }); }, state.nextAttemptMs);
-    return () => { window.clearTimeout(timer); };
-  }, [state.nextAttemptMs, state.schedule]);
-
-  useEffect(() => () => {
-    timersRef.current.forEach((timer) => { window.clearTimeout(timer); });
-    animationsRef.current.forEach((animation) => { animation.cancel(); });
-    timersRef.current = [];
-    animationsRef.current = [];
-    grainsRef.current?.replaceChildren();
+    setReady(true);
   }, []);
 
   useEffect(() => {
+    if (state.nextAttemptMs === null) {
+      return undefined;
+    }
+    const { schedule } = state;
+    const timer = window.setTimeout(() => {
+      dispatch({ type: "attempt", schedule });
+    }, state.nextAttemptMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [state.nextAttemptMs, state.schedule]);
+
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(timer => {
+        window.clearTimeout(timer);
+      });
+      animationsRef.current.forEach(animation => {
+        animation.cancel();
+      });
+      timersRef.current = [];
+      animationsRef.current = [];
+      grainsRef.current?.replaceChildren();
+    },
+    []
+  );
+
+  useEffect(() => {
     const batch = state.batch;
-    if (!batch || lastBatchRef.current === batch.id) return;
+    if (!batch || lastBatchRef.current === batch.id) {
+      return;
+    }
     lastBatchRef.current = batch.id;
 
     const target = deliveredRef.current;
     const count = batch.chips.length;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const startReceiving = () => {
       setReceiving(true);
       setShown(target);
-      if (receivingTimerRef.current !== null) window.clearTimeout(receivingTimerRef.current);
-      const stop = window.setTimeout(() => { setReceiving(false); }, RECEIVING_MS);
+      if (receivingTimerRef.current !== null) {
+        window.clearTimeout(receivingTimerRef.current);
+      }
+      const stop = window.setTimeout(() => {
+        setReceiving(false);
+      }, RECEIVING_MS);
       receivingTimerRef.current = stop;
       timersRef.current.push(stop);
     };
 
     setGlowing(true);
-    const dim = window.setTimeout(() => { setGlowing(false); }, GLOW_MS);
+    const dim = window.setTimeout(() => {
+      setGlowing(false);
+    }, GLOW_MS);
     timersRef.current.push(dim);
 
     if (reduce) {
@@ -176,9 +206,9 @@ export function Delivery() {
       `translate(-50%, -50%) translate(${String(x)}px, ${String(y)}px) scale(${String(scale)})`;
 
     for (let index = 0; index < count; index += 1) {
-      const grain = document.createElement('span');
-      grain.className = k['grain'] ?? '';
-      layer.appendChild(grain);
+      const grain = document.createElement("span");
+      grain.className = k["grain"] ?? "";
+      layer.append(grain);
       const jitter = JITTER[index % JITTER.length] ?? 0;
       const startX = dotsRect ? dotsRect.left - hostRect.left + 3 + index * 10 : pipeX;
       const startY = dotsRect ? (dotsRect.top + dotsRect.bottom) / 2 - hostRect.top : pipeY;
@@ -191,11 +221,13 @@ export function Delivery() {
         {
           duration: GRAIN_MS,
           delay: index * GRAIN_STAGGER_MS,
-          easing: 'cubic-bezier(.45,0,.2,1)',
-          fill: 'forwards',
-        },
+          easing: "cubic-bezier(.45,0,.2,1)",
+          fill: "forwards",
+        }
       );
-      animation.onfinish = () => { grain.remove(); };
+      animation.onfinish = () => {
+        grain.remove();
+      };
       animationsRef.current.push(animation);
     }
 
@@ -210,47 +242,56 @@ export function Delivery() {
   return (
     <Demo
       stage={
-        <div className={k['delivery']} ref={deliveryRef}>
-          <div className={k['stage']}>
-            <div className={k['site']}>
+        <div className={k["delivery"]} ref={deliveryRef}>
+          <div className={k["stage"]}>
+            <div className={k["site"]}>
               <MiniShop
-                state={!ready ? 'inert' : 'live'}
+                state={!ready ? "inert" : "live"}
                 pulse={state.tracked === 0}
-                onCall={(call) => { dispatch({ type: 'track', call }); }}
+                onCall={call => {
+                  dispatch({ type: "track", call });
+                }}
               />
-              <div className={k['queue']}>
+              <div className={k["queue"]}>
                 <h4>Queue · {queue.length}</h4>
-                <div className={k['queueDots']} ref={dotsRef} aria-hidden="true">
-                  {shownQueue.map((chip) => (
-                    <span key={chip.id} className={k['grainDot']} title={chip.text} />
+                <div className={k["queueDots"]} ref={dotsRef} aria-hidden="true">
+                  {shownQueue.map(chip => (
+                    <span key={chip.id} className={k["grainDot"]} title={chip.text} />
                   ))}
-                  {overflow > 0 && <span className={k['queueMore']}>+{overflow}</span>}
+                  {overflow > 0 && <span className={k["queueMore"]}>+{overflow}</span>}
                 </div>
-                <span className={k['sr']}>
-                  {queue.length === 0 ? 'Queue empty.' : `Queued: ${queue.map((chip) => chip.text).join(', ')}.`}
+                <span className={k["sr"]}>
+                  {queue.length === 0 ? "Queue empty." : `Queued: ${queue.map(chip => chip.text).join(", ")}.`}
                 </span>
               </div>
             </div>
-            <div className={k['pipeCol']} aria-hidden="true">
-              <span className={k['pipe']} ref={pipeRef} data-glow={glowing ? '' : undefined} />
+            <div className={k["pipeCol"]} aria-hidden="true">
+              <span className={k["pipe"]} ref={pipeRef} data-glow={glowing ? "" : undefined} />
             </div>
-            <div className={k['server']} ref={serverRef} data-receiving={receiving ? '' : undefined}>
-              <h4>Server · <span className={k['count']} data-bump={receiving ? '' : undefined}>{shown}</span></h4>
-              <div className={k['rack']} aria-hidden="true">
-                {[0, 1, 2].map((unit) => (
-                  <div key={unit} className={k['unit']}>
-                    <span className={k['leds']}>
-                      <i className={k['led']} /><i className={k['led']} /><i className={k['led']} />
+            <div className={k["server"]} ref={serverRef} data-receiving={receiving ? "" : undefined}>
+              <h4>
+                Server ·{" "}
+                <span className={k["count"]} data-bump={receiving ? "" : undefined}>
+                  {shown}
+                </span>
+              </h4>
+              <div className={k["rack"]} aria-hidden="true">
+                {[0, 1, 2].map(unit => (
+                  <div key={unit} className={k["unit"]}>
+                    <span className={k["leds"]}>
+                      <i className={k["led"]} />
+                      <i className={k["led"]} />
+                      <i className={k["led"]} />
                     </span>
-                    <span className={k['bar']} />
+                    <span className={k["bar"]} />
                   </div>
                 ))}
-                {receiving && <span className={k['scan']} />}
+                {receiving && <span className={k["scan"]} />}
               </div>
               {batch && (
-                <ul key={batch.id} className={`${k['chips'] ?? ''} ${k['arrived'] ?? ''}`} aria-label="Last batch">
+                <ul key={batch.id} className={`${k["chips"] ?? ""} ${k["arrived"] ?? ""}`} aria-label="Last batch">
                   {batch.chips.slice(0, BATCH_SIZE).map((chip, index) => (
-                    <li key={chip.id} className={k['chip']} style={{ animationDelay: `${String(index * 60)}ms` }}>
+                    <li key={chip.id} className={k["chip"]} style={{ animationDelay: `${String(index * 60)}ms` }}>
                       {chip.text}
                     </li>
                   ))}
@@ -258,11 +299,11 @@ export function Delivery() {
               )}
             </div>
           </div>
-          <div className={k['grains']} ref={grainsRef} aria-hidden="true" />
-          <p className={k['sr']} aria-live="polite">
+          <div className={k["grains"]} ref={grainsRef} aria-hidden="true" />
+          <p className={k["sr"]} aria-live="polite">
             {receiving && batch
               ? `Batch of ${String(batch.chips.length)} events sent to server. ${String(shown)} delivered.`
-              : ''}
+              : ""}
           </p>
         </div>
       }

@@ -1,7 +1,9 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { getProject, type ProjectId } from './content';
-import { demos } from './demos';
-import s from './DecisionPanel.module.css';
+import { useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { getProject } from "./content";
+import type { ProjectId } from "./content";
+import { demos } from "./demos";
+import s from "./DecisionPanel.module.css";
 
 interface Props {
   readonly project: ProjectId;
@@ -16,7 +18,7 @@ interface Props {
 export default function DecisionPanel({ project: projectId }: Props) {
   const project = getProject(projectId);
   const [selected, setSelected] = useState(0);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const features = project.features;
   // `at` keeps the empty case typed: a project without features has no active one.
   const feature = features.at(selected) ?? features.at(0);
@@ -25,7 +27,9 @@ export default function DecisionPanel({ project: projectId }: Props) {
 
   const select = (index: number) => {
     const count = features.length;
-    if (count === 0) return;
+    if (count === 0) {
+      return;
+    }
     const next = (index + count) % count;
     setSelected(next);
     tabs.current[next]?.focus();
@@ -39,60 +43,73 @@ export default function DecisionPanel({ project: projectId }: Props) {
       End: features.length - 1,
     };
     const target = moves[event.key];
-    if (target === undefined) return;
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
     select(target);
   };
 
   return (
-    <article className={s['row']} aria-labelledby={`${project.id}-headline`}>
-      <div className={s['head']}>
+    <article className={s["row"]} aria-labelledby={`${project.id}-headline`}>
+      <div className={s["head"]}>
         <div>
-          <p className={`label ${s['label'] ?? ''}`}>{project.label}</p>
+          <p className={`label ${s["label"] ?? ""}`}>{project.label}</p>
           <h3 id={`${project.id}-headline`}>{project.headline}</h3>
-          <p className={s['summary']}>{project.summary}</p>
+          <p className={s["summary"]}>{project.summary}</p>
         </div>
         <div>
-          <h4 className={`label ${s['label'] ?? ''}`}>What we built</h4>
-          <p className={s['summary']}>{project.contribution}</p>
-          <ul className={s['facts']}>
-            {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
+          <h4 className={`label ${s["label"] ?? ""}`}>What we built</h4>
+          <p className={s["summary"]}>{project.contribution}</p>
+          <ul className={s["facts"]}>
+            {project.facts.map(fact => (
+              <li key={fact}>{fact}</li>
+            ))}
           </ul>
         </div>
       </div>
       {feature !== undefined && ActiveDemo !== undefined && (
         <>
-          <div className={s['tabs']} role="tablist" aria-label={`${project.name}: features`}>
+          <div className={s["tabs"]} role="tablist" aria-label={`${project.name}: features`}>
             {features.map((item, index) => (
               <button
                 key={item.demo}
-                ref={(element) => { tabs.current[index] = element; }}
+                ref={element => {
+                  tabs.current[index] = element;
+                }}
                 type="button"
                 role="tab"
-                id={id('tab', index)}
-                aria-controls={id('panel', index)}
+                id={id("tab", index)}
+                aria-controls={id("panel", index)}
                 aria-selected={index === selected}
                 tabIndex={index === selected ? 0 : -1}
-                className={s['tab']}
-                onClick={() => { setSelected(index); }}
+                className={s["tab"]}
+                onClick={() => {
+                  setSelected(index);
+                }}
                 onKeyDown={onKeyDown}
               >
                 {item.tab}
               </button>
             ))}
           </div>
-          <div className={s['panel']} role="tabpanel" id={id('panel', selected)} aria-labelledby={id('tab', selected)}>
+          <div className={s["panel"]} role="tabpanel" id={id("panel", selected)} aria-labelledby={id("tab", selected)}>
             {/* Every tab's copy shares one grid cell, so the tallest sets the height and switching tabs never moves the page. */}
-            <div className={s['copies']}>
+            <div className={s["copies"]}>
               {features.map((item, index) => (
-                <div key={item.demo} className={s['copy']} data-active={index === selected ? '' : undefined} aria-hidden={index === selected ? undefined : true}>
+                <div
+                  key={item.demo}
+                  className={s["copy"]}
+                  data-active={index === selected ? "" : undefined}
+                  aria-hidden={index === selected ? undefined : true}
+                >
                   <h4>{item.title}</h4>
                   <p>{item.body}</p>
-                  <p className={s['hint']}>{item.hint}</p>
+                  <p className={s["hint"]}>{item.hint}</p>
                 </div>
               ))}
             </div>
-            <div className={s['slot']}>
+            <div className={s["slot"]}>
               <ActiveDemo key={feature.demo} />
             </div>
           </div>

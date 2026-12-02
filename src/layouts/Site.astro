@@ -26,7 +26,7 @@ const analyticsToken = process.env['WORKERS_CI_BRANCH'] === 'main' ? '99b8c84753
 <script is:inline>
   try {
     const saved = localStorage.getItem('vespucci.theme');
-    if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+    if (saved === 'dark' || saved === 'light') {document.documentElement.dataset.theme = saved;}
   } catch { /* Storage is optional. */ }
 </script></head>
 <body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/">vespucci<span>.</span></a><span class="label">Independent studio</span><ThemeSwitch /></header><main id="main"><slot/></main><footer><span>Vespucci</span><span>Product, design &amp; software</span></footer></body></html>
