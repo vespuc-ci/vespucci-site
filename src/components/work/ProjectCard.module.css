@@ -2,10 +2,9 @@
    with the section heading. Every layer shares one grid cell, so the card grows when the drawer
    is taller than the cover. */
 .card {
-  /* Covers share one look: ink and watercolour on warm paper. The caption uses the same paper
-     and ink in both site themes, because the art does not change with the theme. */
-  --cover-paper: #f1e4c9;
-  --cover-ink: #241d14;
+  /* Each cover is a duotone halftone print; ProjectCard sets --cover-paper and --cover-ink from
+     covers.ts. The caption uses them in both site themes, because the art does not change with
+     the theme. */
   --demo-h: 30rem;
   position: relative;
   display: grid;
@@ -23,7 +22,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top right, rgb(241 228 201 / 0.96) 12%, rgb(241 228 201 / 0.74) 38%, transparent 64%);
+  background: linear-gradient(
+    to top right,
+    color-mix(in srgb, var(--cover-paper) 96%, transparent) 12%,
+    color-mix(in srgb, var(--cover-paper) 74%, transparent) 38%,
+    transparent 64%
+  );
   pointer-events: none;
 }
 .art {

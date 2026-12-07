@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import type { Project } from "./content";
 import { covers } from "./covers";
 import { demos } from "./demos";
@@ -76,20 +76,18 @@ export default function ProjectCard({ project, index }: Props) {
   };
 
   const number = String(index + 1).padStart(2, "0");
+  const cover = covers[project.id];
   const caseStudy = `/work#${project.id}`;
   const tabbed = features.length > 1;
 
   return (
-    <div ref={root} className={s["card"]} data-open={open ? "" : undefined}>
-      <img
-        className={s["art"]}
-        src={covers[project.id]}
-        alt=""
-        width={1600}
-        height={1000}
-        decoding="async"
-        loading="lazy"
-      />
+    <div
+      ref={root}
+      className={s["card"]}
+      data-open={open ? "" : undefined}
+      style={{ "--cover-paper": cover.paper, "--cover-ink": cover.ink } as CSSProperties}
+    >
+      <img className={s["art"]} src={cover.src} alt="" width={1600} height={1000} decoding="async" loading="lazy" />
       <div className={s["caption"]} inert={open}>
         <p className={`label ${s["kicker"] ?? ""}`}>
           {project.label === project.name ? number : `${number} / ${project.label}`}
