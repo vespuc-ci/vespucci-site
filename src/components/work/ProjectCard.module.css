@@ -1,23 +1,29 @@
+/* Full-bleed: the card cancels the page gutter, and the caption puts it back so the text lines up
+   with the section heading. Every layer shares one grid cell, so the card grows when the drawer
+   is taller than the cover. */
 .card {
   /* Covers share one look: ink and watercolour on warm paper. The caption uses the same paper
      and ink in both site themes, because the art does not change with the theme. */
   --cover-paper: #f1e4c9;
   --cover-ink: #241d14;
+  --demo-h: 30rem;
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
-  min-height: clamp(24rem, 48vw, 38rem);
+  min-height: clamp(38rem, 44vw, 44rem);
+  margin-inline: calc(var(--gutter) * -1);
   overflow: hidden;
-  border: 1px solid var(--rule);
+  border-block: 1px solid var(--rule);
   background: var(--cover-paper);
   color: var(--cover-ink);
 }
-/* Paper-toned fade under the closed caption. */
+/* Paper-toned fade under the caption. */
 .card::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top right, rgb(241 228 201 / 0.96) 8%, rgb(241 228 201 / 0.7) 32%, transparent 58%);
+  background: linear-gradient(to top right, rgb(241 228 201 / 0.96) 12%, rgb(241 228 201 / 0.74) 38%, transparent 64%);
   pointer-events: none;
 }
 .art {
@@ -27,44 +33,46 @@
   height: 100%;
   object-fit: cover;
 }
-.shade {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  background: rgb(0 0 0 / 0.86);
-  opacity: 0;
-  pointer-events: none;
-}
-.card[data-open] .shade {
-  opacity: 1;
-}
-.card[data-open]::after {
-  opacity: 0;
-}
 
-/* Closed: name and one action in the lower left. */
+/* Cover copy, lower left: kicker → name → headline → actions. */
 .caption {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.1rem;
-  padding: clamp(1.25rem, 4vw, 3rem);
+  max-width: 46rem;
+  padding: 2.5rem var(--gutter) clamp(2.25rem, 4.5vw, 4rem);
 }
 .kicker {
-  margin: 0;
+  margin: 0 0 1rem;
   opacity: 0.75;
 }
 .title {
   margin: 0;
   max-width: 14ch;
-  font-size: clamp(2.2rem, 5.2vw, 4.75rem);
+  font-size: clamp(2.4rem, 5.4vw, 5rem);
   font-weight: 400;
   line-height: 0.98;
   letter-spacing: -0.045em;
   text-wrap: balance;
+}
+.headline {
+  margin: 1.1rem 0 0;
+  max-width: 34ch;
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.75rem;
 }
 .view {
   border-color: var(--cover-ink);
@@ -76,13 +84,21 @@
   border-color: var(--cover-ink);
   background: color-mix(in srgb, var(--cover-ink) 84%, var(--cover-paper));
 }
-.view:focus-visible {
+.view:focus-visible,
+.study:focus-visible {
   outline-color: var(--cover-ink);
 }
+.study {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--cover-ink);
+  text-underline-offset: 0.3em;
+}
 
-/* Open: the case study on the overlay. It always uses the site's dark palette, whatever the
-   theme, so the panel and every demo stay legible on black. */
-.details {
+/* The demo drawer. It always uses the site's dark palette, whatever the theme, so every demo
+   stays legible against the art. */
+.drawer {
   --primary: #d6fe68;
   --paper: #191b16;
   --ink: #f4f4e9;
@@ -90,17 +106,35 @@
   color-scheme: dark;
   position: relative;
   z-index: 2;
+  grid-area: 1 / 1;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, max(50%, 36rem));
   min-width: 0;
-  padding: 0.75rem clamp(1.25rem, 3vw, 2.5rem) 0;
+  padding: 0.5rem clamp(1rem, 2.5vw, 2.5rem) clamp(1rem, 2.5vw, 2rem);
+  background: var(--paper);
   color: var(--ink);
+  box-shadow: 1.5rem 0 4rem rgb(0 0 0 / 0.3);
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+.card[data-open] .drawer {
+  transform: none;
+  visibility: visible;
+}
+.card[data-open] .caption,
+.card[data-open]::after {
+  opacity: 0;
 }
 .bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin-bottom: 0.25rem;
 }
-.close {
+.link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -108,49 +142,86 @@
   border: 0;
   background: none;
   color: var(--primary);
+  text-underline-offset: 0.3em;
   cursor: pointer;
+}
+/* The card clips overflow, so keep the ring inside the drawer's top edge. */
+.link:focus-visible {
+  outline-offset: 2px;
+}
+/* Tabs scroll sideways instead of wrapping, so the demo never moves. The rule is an inset shadow,
+   which the selected tab's background covers. */
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--rule);
+}
+.tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--ink);
+  font:
+    0.8rem/1.3 ui-monospace,
+    monospace;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  border-color: var(--rule);
+  background: var(--paper);
+  color: var(--primary);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+/* One height for every demo; each demo's root fills it and must fit without scrolling. */
+.slot {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: var(--demo-h);
+  min-width: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .shade,
+  /* In: an iOS-like drawer curve. Out: faster, and hidden only once it has left. */
+  .drawer {
+    transition:
+      transform 260ms cubic-bezier(0.23, 1, 0.32, 1),
+      visibility 0s linear 260ms;
+  }
+  .card[data-open] .drawer {
+    transition:
+      transform 480ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s;
+  }
+  .caption,
   .card::after {
     transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .card[data-open] .shade {
-    transition-duration: 280ms;
-  }
-  /* Content enters after the overlay has started to darken; the caption returns on close. */
-  .details,
-  .caption {
-    transition:
-      opacity 260ms cubic-bezier(0.23, 1, 0.32, 1),
-      transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  .details {
-    transition-delay: 60ms;
-  }
-  @starting-style {
-    .details {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    .caption {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shade,
-  .details,
-  .caption {
-    transition: opacity 150ms ease;
+  .drawer {
+    transform: none;
+    opacity: 0;
+    transition:
+      opacity 150ms ease,
+      visibility 0s linear 150ms;
   }
-  @starting-style {
-    .details,
-    .caption {
-      opacity: 0;
-    }
+  .card[data-open] .drawer {
+    opacity: 1;
+    transition:
+      opacity 150ms ease,
+      visibility 0s;
+  }
+  .caption,
+  .card::after {
+    transition: opacity 150ms ease;
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -161,8 +232,50 @@
     transform: scale(1.025);
   }
 }
+
+/* Tablets: the drawer takes the whole card. */
+@media (max-width: 800px) {
+  .drawer {
+    width: 100%;
+  }
+}
+/* Phones: the art on top, the copy below it on the same paper, the drawer over both. */
 @media (max-width: 650px) {
   .card {
-    min-height: min(30rem, 125vw);
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    min-height: 0;
+  }
+  .art {
+    position: static;
+    grid-area: 1 / 1;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+  .card::after {
+    position: static;
+    grid-area: 1 / 1;
+    background: linear-gradient(to bottom, transparent 62%, var(--cover-paper));
+  }
+  .caption {
+    grid-area: 2 / 1;
+    align-self: start;
+    max-width: none;
+    padding: 0.25rem var(--gutter) 2rem;
+  }
+  .kicker {
+    margin-bottom: 0.75rem;
+  }
+  .title {
+    font-size: clamp(2.1rem, 10vw, 3rem);
+  }
+  .headline {
+    margin-top: 0.75rem;
+  }
+  .actions {
+    margin-top: 1.25rem;
+  }
+  .drawer {
+    grid-area: 1 / 1 / -1 / -1;
+    padding: 0.5rem var(--gutter) var(--gutter);
   }
 }

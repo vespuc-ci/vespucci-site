@@ -7,9 +7,6 @@ import s from "./DecisionPanel.module.css";
 
 interface Props {
   readonly project: ProjectId;
-  /** Home-page showcase: drop the label (the picker card shows it), the contribution paragraph and
-   * the tab body, and link to the full case study. */
-  readonly compact?: boolean;
 }
 
 /**
@@ -19,7 +16,7 @@ interface Props {
  * (--demo-h), so no project or tab outweighs another. A project with no features renders the
  * header alone: no tablist, no panel, no demo.
  */
-export default function DecisionPanel({ project: projectId, compact = false }: Props) {
+export default function DecisionPanel({ project: projectId }: Props) {
   const project = getProject(projectId);
   const [selected, setSelected] = useState(0);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -57,21 +54,16 @@ export default function DecisionPanel({ project: projectId, compact = false }: P
   return (
     <article className={s["row"]} aria-labelledby={`${project.id}-headline`}>
       <div className={s["head"]}>
-        {!compact && <p className={`label ${s["label"] ?? ""}`}>{project.label}</p>}
+        <p className={`label ${s["label"] ?? ""}`}>{project.label}</p>
         <h3 id={`${project.id}-headline`}>{project.headline}</h3>
         <p className={s["summary"]}>{project.summary}</p>
         <h4 className={`label ${s["label"] ?? ""} ${s["built"] ?? ""}`}>What we built</h4>
-        {!compact && <p className={s["summary"]}>{project.contribution}</p>}
+        <p className={s["summary"]}>{project.contribution}</p>
         <ul className={s["facts"]}>
           {project.facts.map(fact => (
             <li key={fact}>{fact}</li>
           ))}
         </ul>
-        {compact && (
-          <a className={`label ${s["more"] ?? ""}`} href={`/work#${project.id}`}>
-            Full case study&nbsp;→
-          </a>
-        )}
       </div>
       {feature !== undefined && ActiveDemo !== undefined && (
         <>
@@ -109,7 +101,7 @@ export default function DecisionPanel({ project: projectId, compact = false }: P
                 aria-hidden={index === selected ? undefined : true}
               >
                 <h4>{item.title}</h4>
-                {!compact && <p>{item.body}</p>}
+                <p>{item.body}</p>
                 <p className={s["hint"]}>{item.hint}</p>
               </div>
             ))}

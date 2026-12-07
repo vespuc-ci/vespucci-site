@@ -6,8 +6,8 @@ import s from "./Showcase.module.css";
 
 /**
  * Home-page project picker: one project at a time instead of every case study stacked.
- * WAI-ARIA tabs (arrow keys, Home/End); the panel is a card that opens on the cover art and shows
- * the project's DecisionPanel on a dark overlay. A new project always starts on its cover.
+ * WAI-ARIA tabs (arrow keys, Home/End); the panel is a full-bleed cover card whose demo slides in
+ * from the left. A new project always starts on its cover.
  */
 export default function Showcase() {
   const [selected, setSelected] = useState(0);
