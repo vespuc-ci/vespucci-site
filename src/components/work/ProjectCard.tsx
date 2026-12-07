@@ -143,59 +143,57 @@ export default function ProjectCard({ project, index }: Props) {
             }
           }}
         >
-          {mounted && (
-            <>
-              <div className={s["bar"]}>
-                <a className={`label ${s["link"] ?? ""}`} href={caseStudy}>
-                  Full case study&nbsp;→
-                </a>
+          {/* The bar, tabs and slot always render, so the card is as tall closed as open and
+              opening never resizes it. Only the live demo waits for the drawer. */}
+          <div className={s["bar"]}>
+            <a className={`label ${s["link"] ?? ""}`} href={caseStudy}>
+              Full case study&nbsp;→
+            </a>
+            <button
+              ref={closeButton}
+              type="button"
+              className={`label ${s["link"] ?? ""}`}
+              onClick={() => {
+                toggle(false);
+              }}
+            >
+              Close&nbsp;×
+            </button>
+          </div>
+          {tabbed && (
+            <div className={s["tabs"]} role="tablist" aria-label={`${project.name}: demos`}>
+              {features.map((item, at) => (
                 <button
-                  ref={closeButton}
-                  type="button"
-                  className={`label ${s["link"] ?? ""}`}
-                  onClick={() => {
-                    toggle(false);
+                  key={item.demo}
+                  ref={element => {
+                    tabs.current[at] = element;
                   }}
+                  type="button"
+                  role="tab"
+                  id={id("tab", at)}
+                  aria-controls={id("demo")}
+                  aria-selected={at === selected}
+                  tabIndex={at === selected ? 0 : -1}
+                  className={s["tab"]}
+                  onClick={() => {
+                    setSelected(at);
+                  }}
+                  onKeyDown={onTabKey}
                 >
-                  Close&nbsp;×
+                  {item.tab}
                 </button>
-              </div>
-              {tabbed && (
-                <div className={s["tabs"]} role="tablist" aria-label={`${project.name}: demos`}>
-                  {features.map((item, at) => (
-                    <button
-                      key={item.demo}
-                      ref={element => {
-                        tabs.current[at] = element;
-                      }}
-                      type="button"
-                      role="tab"
-                      id={id("tab", at)}
-                      aria-controls={id("demo")}
-                      aria-selected={at === selected}
-                      tabIndex={at === selected ? 0 : -1}
-                      className={s["tab"]}
-                      onClick={() => {
-                        setSelected(at);
-                      }}
-                      onKeyDown={onTabKey}
-                    >
-                      {item.tab}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div
-                id={id("demo")}
-                className={s["slot"]}
-                role={tabbed ? "tabpanel" : "group"}
-                aria-labelledby={tabbed ? id("tab", selected) : undefined}
-                aria-label={tabbed ? undefined : feature.tab}
-              >
-                <ActiveDemo key={feature.demo} />
-              </div>
-            </>
+              ))}
+            </div>
           )}
+          <div
+            id={id("demo")}
+            className={s["slot"]}
+            role={tabbed ? "tabpanel" : "group"}
+            aria-labelledby={tabbed ? id("tab", selected) : undefined}
+            aria-label={tabbed ? undefined : feature.tab}
+          >
+            {mounted && <ActiveDemo key={feature.demo} />}
+          </div>
         </div>
       )}
     </div>
