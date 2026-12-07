@@ -136,10 +136,10 @@ const GRIDS: Readonly<Record<"wide" | "narrow", Grid>> = {
   narrow: { cols: 6, rows: 11 },
 };
 
-/** The Sync button owns the top-left corner; keep the crowd out from under it (percent). */
+/** The CTA owns the top-left corner; keep the crowd out from under it (percent). */
 const BUTTON_CORNER: Readonly<Record<"wide" | "narrow", Point>> = {
-  wide: { x: 17, y: 16 },
-  narrow: { x: 32, y: 13 },
+  wide: { x: 40, y: 16 },
+  narrow: { x: 62, y: 13 },
 };
 
 /**

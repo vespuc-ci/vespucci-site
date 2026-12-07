@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { buttonClass, Demo } from "./kit/Demo";
+import { Cta } from "./kit/Cta";
+import { Demo } from "./kit/Demo";
 import kit from "./kit/Demo.module.css";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow, Run } from "./kit/autoplay";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
 import s from "./CardLoop.module.css";
 
 type ShopId = "cafe" | "pizza" | "books";
@@ -71,6 +75,15 @@ const SHOPS: ReadonlyArray<Shop> = [
   },
 ];
 
+/** The cardholder's shopping trip: the big basket at each shop so four or five stops pay the card back. */
+const STOPS: ReadonlyArray<readonly [ShopId, number]> = [
+  ["cafe", 1],
+  ["pizza", 1],
+  ["books", 2],
+  ["cafe", 1],
+  ["pizza", 1],
+];
+
 const NO_VISITS: Readonly<Record<ShopId, number>> = { cafe: 0, pizza: 0, books: 0 };
 const NO_RECEIPTS: Readonly<Record<ShopId, Receipt | null>> = { cafe: null, pizza: null, books: null };
 
@@ -81,7 +94,9 @@ const EASE = "cubic-bezier(.22,1,.36,1)";
 const cents = (value: number) => Math.round(value * 100) / 100;
 const money = (value: number) => `$${value.toFixed(2)}`;
 const dollars = (value: number) => `$${String(Math.round(value))}`;
-const pick = <T,>(items: ReadonlyArray<T>): T => items[Math.floor(Math.random() * items.length)] ?? (items[0] as T);
+
+const shopById = (id: ShopId): Shop => SHOPS.find(shop => shop.id === id) ?? (SHOPS[0] as Shop);
+const basketAt = (shop: Shop, index: number): Basket => shop.baskets[index] ?? (shop.baskets[0] as Basket);
 
 /** A fixed, QR-looking module grid: three finder squares plus seeded noise. Same on server and client. */
 const QR_SIZE = 21;
@@ -131,10 +146,11 @@ function Qr() {
 }
 
 /** Counts a number up to its new value over 600ms, like the server counters in the sibling demos. */
-function useTween(target: number, reduce: boolean) {
+function useTween(target: number) {
   const [shown, setShown] = useState(target);
   const fromRef = useRef(target);
   useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = fromRef.current;
     const start = performance.now();
     let frame = 0;
@@ -151,7 +167,7 @@ function useTween(target: number, reduce: boolean) {
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [target, reduce]);
+  }, [target]);
   return shown;
 }
 
@@ -161,8 +177,6 @@ interface Point {
 }
 
 export function CardLoop() {
-  const [ready, setReady] = useState(false);
-  const [reduce, setReduce] = useState(false);
   const [owned, setOwned] = useState(false);
   const [members, setMembers] = useState(0);
   const [raised, setRaised] = useState(0);
@@ -171,58 +185,17 @@ export function CardLoop() {
   const [receipts, setReceipts] = useState(NO_RECEIPTS);
   const [active, setActive] = useState<ShopId | null>(null);
   const [scan, setScan] = useState<Scan>("idle");
-  const [busy, setBusy] = useState(false);
-  const [nudge, setNudge] = useState(0);
   const [announcement, setAnnouncement] = useState("");
 
-  const rootRef = useRef<HTMLDivElement>(null);
   const fxRef = useRef<HTMLDivElement>(null);
   const clubRef = useRef<HTMLDivElement>(null);
   const phoneRef = useRef<HTMLDivElement>(null);
   const walletRef = useRef<HTMLDivElement>(null);
   const savedRef = useRef<HTMLDivElement>(null);
-  const shopRefs = useRef<Partial<Record<ShopId, HTMLButtonElement | null>>>({});
-  const busyRef = useRef(false);
+  const shopRefs = useRef<Partial<Record<ShopId, HTMLDivElement | null>>>({});
   const savedTotalRef = useRef(0);
-  const reduceRef = useRef(false);
   const seqRef = useRef(0);
-  const timersRef = useRef(new Set<number>());
-  const flightsRef = useRef(new Set<Animation>());
-
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotion = () => {
-      reduceRef.current = motion.matches;
-      setReduce(motion.matches);
-    };
-    onMotion();
-    motion.addEventListener("change", onMotion);
-    setReady(true);
-    const timers = timersRef.current;
-    const flights = flightsRef.current;
-    return () => {
-      motion.removeEventListener("change", onMotion);
-      timers.forEach(timer => {
-        window.clearTimeout(timer);
-      });
-      flights.forEach(flight => {
-        flight.cancel();
-      });
-    };
-  }, []);
-
-  const wait = (ms: number) =>
-    new Promise<void>(resolve => {
-      if (ms <= 0) {
-        resolve();
-        return;
-      }
-      const timer = window.setTimeout(() => {
-        timersRef.current.delete(timer);
-        resolve();
-      }, ms);
-      timersRef.current.add(timer);
-    });
+  const { layerRef, cursor } = useGhostCursor();
 
   /** Centre of an element, relative to the demo root, measured now so it works in every layout. */
   const centre = (element: Element | null | undefined, dy = 0): Point | null => {
@@ -236,9 +209,9 @@ export function CardLoop() {
   };
 
   /** One token (coin, card, saving) travelling between two parts of the stage. Skipped under reduced motion. */
-  const fly = async (from: Point | null, to: Point | null, kind: "coin" | "pass" | "chip", text = "") => {
+  const fly = async (run: Run, from: Point | null, to: Point | null, kind: "coin" | "pass" | "chip", text = "") => {
     const layer = fxRef.current;
-    if (reduceRef.current || !layer || !from || !to) {
+    if (run.reduce || !layer || !from || !to) {
       return;
     }
     const token = document.createElement("span");
@@ -256,61 +229,16 @@ export function CardLoop() {
       ],
       { duration: FLY_MS, easing: EASE }
     );
-    flightsRef.current.add(flight);
     try {
-      await flight.finished;
-    } catch {
-      // Cancelled on unmount.
+      await run.until(flight.finished);
     } finally {
-      flightsRef.current.delete(flight);
+      flight.cancel();
       token.remove();
     }
   };
 
-  const buy = async () => {
-    if (!ready || busyRef.current) {
-      return;
-    }
-    busyRef.current = true;
-    setBusy(true);
-    const first = !owned;
-    const club = clubRef.current;
-    // The first card is the cardholder's own; later sales come from other supporters, below the club.
-    const source = first
-      ? centre(phoneRef.current)
-      : centre(club, (club?.getBoundingClientRect().height ?? 0) / 2 + 24);
-    await fly(source, centre(club), "coin", dollars(CARD_PRICE));
-    setRaised(value => value + CARD_PRICE);
-    setMembers(value => value + 1);
-    if (first) {
-      await fly(centre(club), centre(walletRef.current), "pass");
-      setOwned(true);
-      setAnnouncement(
-        `Card bought for ${dollars(CARD_PRICE)}. ${CLUB} raised ${dollars(raised + CARD_PRICE)}. The card is in your wallet.`
-      );
-    } else {
-      setAnnouncement(`Another supporter bought a card. ${CLUB} raised ${dollars(raised + CARD_PRICE)}.`);
-    }
-    busyRef.current = false;
-    setBusy(false);
-  };
-
-  const visit = async (shop: Shop) => {
-    if (!ready) {
-      return;
-    }
-    if (!owned) {
-      setNudge(value => value + 1);
-      setAnnouncement("Buy the card first.");
-      return;
-    }
-    if (busyRef.current) {
-      return;
-    }
-    busyRef.current = true;
-    setBusy(true);
-
-    const basket = pick(shop.baskets);
+  /** One shop: scan the card, settle the bill, fly the saving to the wallet and tally it. */
+  const visitShop = async (run: Run, shop: Shop, basket: Basket) => {
     const full = Math.round((basket.min + Math.random() * (basket.max - basket.min)) * 10) / 10;
     const paid = cents(full * (1 - shop.off / 100));
     const saving = cents(full - paid);
@@ -319,11 +247,11 @@ export function CardLoop() {
     setActive(shop.id);
     setReceipts(current => ({ ...current, [shop.id]: receipt }));
     setScan("scanning");
-    await wait(reduceRef.current ? 0 : SCAN_MS);
+    await run.wait(run.reduce ? 0 : SCAN_MS);
     setScan("valid");
-    await wait(reduceRef.current ? 0 : 250);
+    await run.wait(run.reduce ? 0 : 250);
     setReceipts(current => ({ ...current, [shop.id]: { ...receipt, settled: true } }));
-    await fly(centre(shopRefs.current[shop.id]), centre(savedRef.current), "chip", `−${money(saving)}`);
+    await fly(run, centre(shopRefs.current[shop.id]), centre(savedRef.current), "chip", `−${money(saving)}`);
 
     const before = savedTotalRef.current;
     const total = cents(before + saving);
@@ -334,12 +262,52 @@ export function CardLoop() {
     setAnnouncement(
       `${shop.name} scanned the card: valid, ${String(shop.off)}% off. ${basket.item} ${money(full)}, paid ${money(paid)}. Saved ${money(total)} so far.${payback}`
     );
-    busyRef.current = false;
-    setBusy(false);
   };
 
-  const raisedShown = useTween(raised, reduce);
-  const savedShown = useTween(saved, reduce);
+  /** Buy the card, then shop with it until it has paid for itself. */
+  const flow: Flow = async run => {
+    cursor.reset();
+    setOwned(false);
+    setMembers(0);
+    setRaised(0);
+    setSaved(0);
+    setVisits(NO_VISITS);
+    setReceipts(NO_RECEIPTS);
+    setActive(null);
+    setScan("idle");
+    setAnnouncement("");
+    savedTotalRef.current = 0;
+    seqRef.current = 0;
+    fxRef.current?.replaceChildren();
+
+    await run.wait(run.reduce ? 0 : 120);
+
+    await fly(run, centre(phoneRef.current), centre(clubRef.current), "coin", dollars(CARD_PRICE));
+    setRaised(CARD_PRICE);
+    setMembers(1);
+    await fly(run, centre(clubRef.current), centre(walletRef.current), "pass");
+    setOwned(true);
+    setAnnouncement(
+      `Card bought for ${dollars(CARD_PRICE)}. ${CLUB} raised ${dollars(CARD_PRICE)}. The card is in your wallet.`
+    );
+
+    for (const [id, basketIndex] of STOPS) {
+      if (savedTotalRef.current >= CARD_PRICE) {
+        break;
+      }
+      const shop = shopById(id);
+      await cursor.moveTo(run, shopRefs.current[id]);
+      await cursor.click(run);
+      await visitShop(run, shop, basketAt(shop, basketIndex));
+    }
+
+    cursor.hide();
+    await run.wait(run.reduce ? 0 : 1200);
+  };
+  const { ref: rootRef, ready, replay } = useAutoplay<HTMLDivElement>(flow);
+
+  const raisedShown = useTween(raised);
+  const savedShown = useTween(saved);
   const totalVisits = SHOPS.reduce((sum, shop) => sum + visits[shop.id], 0);
   const barMax = Math.max(4, ...SHOPS.map(shop => visits[shop.id]));
   const activeShop = SHOPS.find(shop => shop.id === active);
@@ -403,20 +371,14 @@ export function CardLoop() {
                   {SHOPS.map(shop => {
                     const receipt = receipts[shop.id];
                     return (
-                      <button
+                      <div
                         key={shop.id}
                         ref={element => {
                           shopRefs.current[shop.id] = element;
                         }}
-                        type="button"
                         className={s["shop"]}
                         data-active={active === shop.id ? "" : undefined}
                         data-locked={owned ? undefined : ""}
-                        aria-disabled={!owned || busy}
-                        disabled={!ready}
-                        onClick={() => {
-                          void visit(shop);
-                        }}
                       >
                         <span className={s["shopHead"]}>
                           <span className={s["icon"]} aria-hidden="true">
@@ -434,7 +396,7 @@ export function CardLoop() {
                             </span>
                           </span>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -442,19 +404,10 @@ export function CardLoop() {
             </div>
 
             <div className={s["side"]}>
-              <div role="group" aria-label="Controls" className={s["controls"]}>
-                <button
-                  type="button"
-                  className={`${buttonClass("primary")} ${s["buy"] ?? ""}`}
-                  data-nudge={nudge === 0 ? undefined : nudge % 2}
-                  aria-disabled={busy}
-                  disabled={!ready}
-                  onClick={() => {
-                    void buy();
-                  }}
-                >
-                  {owned ? "Sell another" : "Buy card"} · {dollars(CARD_PRICE)}
-                </button>
+              <div className={s["controls"]}>
+                <Cta ready={ready} onClick={replay}>
+                  Buy a card
+                </Cta>
               </div>
 
               <div className={s["meter"]}>
@@ -511,6 +464,7 @@ export function CardLoop() {
             <p className={kit["sr"]} aria-live="polite">
               {announcement}
             </p>
+            <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
           </div>
         </div>
       }

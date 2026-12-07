@@ -1,5 +1,5 @@
 .tile {
-  cursor: pointer;
+  pointer-events: none;
 }
 .dim {
   opacity: 0.35;
@@ -46,7 +46,23 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.85rem 0.5rem;
+}
+/* Display-only view indicator: the flow switches 2D and 3D; there is no button. */
+.mode {
+  display: flex;
+  gap: 0.45rem;
+  font:
+    0.72rem/1 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--ink) 55%, var(--paper));
+}
+.mode span[data-active] {
+  color: var(--primary);
+  font-weight: 700;
 }
 .sr {
   position: absolute;
@@ -177,13 +193,13 @@
   }
 }
 /*
- * Mid width: the column beside the map is too narrow for the donut's legend. The histogram stays beside the map,
+ * Mid width: the CTA takes a full row so it never crowds the map; the histogram stays beside the map,
  * bottom-aligned and shrinking to its row; the donut takes a full-width row below; the map takes the rest.
  */
 @container (max-width: 36rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr) minmax(9rem, 38%);
-    grid-template-areas: "map controls" "map hist" "pie pie";
+    grid-template-areas: "controls controls" "map hist" "pie pie";
     grid-template-rows: auto minmax(0, 1fr) auto;
     row-gap: 0.75rem;
   }
@@ -204,16 +220,16 @@
     grid-area: pie;
   }
 }
-/* Narrow: controls stack beside the map; donut and a shorter histogram below; the map takes the rest. */
+/* Narrow: the CTA takes a full row above the map; donut and a shorter histogram below. */
 @container (max-width: 22rem) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "map controls" "pie pie" "hist hist";
-    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "controls" "map" "pie" "hist";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
   .controls {
-    flex-direction: column;
-    flex-wrap: nowrap;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-self: start;
   }
   .pieBody {

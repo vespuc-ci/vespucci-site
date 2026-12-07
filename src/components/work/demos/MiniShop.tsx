@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from "react";
 import s from "./sdk.module.css";
 
-/** A three-page demo store whose navigation and buttons emit analytics SDK calls. */
+/** A three-page demo store. The autoplay flow drives its page, cart and order, and emits the SDK calls. */
 
 export type ShopPage = "home" | "product" | "cart";
 
 export type ShopCall =
   | { readonly kind: "page"; readonly path: string }
   | { readonly kind: "track"; readonly name: "add_to_cart" | "checkout" };
-
-/** How the window is shown: not yet hydrated, or live. */
-export type ShopState = "inert" | "live";
 
 const PATH: Record<ShopPage, string> = { home: "/", product: "/product", cart: "/cart" };
 const LABEL: Record<ShopPage, string> = { home: "Home", product: "Product", cart: "Cart" };
@@ -45,69 +41,26 @@ function Notebook() {
 }
 
 interface Props {
-  readonly state: ShopState;
-  /** Draws attention to the first button until the visitor has done something. */
-  readonly pulse?: boolean;
-  readonly onCall: (call: ShopCall) => void;
+  readonly page: ShopPage;
+  readonly cart: number;
+  readonly ordered: boolean;
 }
 
-export function MiniShop({ state, pulse = false, onCall }: Props) {
-  const [page, setPage] = useState<ShopPage>("home");
-  const [cart, setCart] = useState(0);
-  const [ordered, setOrdered] = useState(false);
-  /** Bumped when the focused button is about to unmount, so focus moves to the new page heading instead of the body. */
-  const [moved, setMoved] = useState(0);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const live = state === "live";
-
-  useEffect(() => {
-    if (moved > 0) {
-      heading.current?.focus();
-    }
-  }, [moved]);
-
-  const go = (next: ShopPage) => {
-    if (next === page) {
-      return;
-    }
-    setPage(next);
-    onCall({ kind: "page", path: PATH[next] });
-  };
-
-  const add = () => {
-    setCart(cart + 1);
-    setOrdered(false);
-    onCall({ kind: "track", name: "add_to_cart" });
-  };
-
-  const checkout = () => {
-    setCart(0);
-    setOrdered(true);
-    setMoved(moved + 1);
-    onCall({ kind: "track", name: "checkout" });
-  };
-
+/** Display-only storefront: the ghost cursor targets `data-shop` elements and the flow applies the change. */
+export function MiniShop({ page, cart, ordered }: Props) {
   return (
-    <div className={s["window"]} data-state={state} role="group" aria-label="Demo store">
+    <div className={s["window"]} role="group" aria-label="Demo store">
       <div className={s["chrome"]}>
         <WindowDots />
         <span className={s["url"]}>demo-store.example{PATH[page]}</span>
       </div>
       <div className={s["view"]}>
-        <div className={s["content"]} inert={!live}>
+        <div className={s["content"]}>
           <nav className={s["nav"]} aria-label="Store pages">
             {PAGES.map(item => (
-              <button
-                key={item}
-                type="button"
-                disabled={!live}
-                aria-current={item === page ? "page" : undefined}
-                onClick={() => {
-                  go(item);
-                }}
-              >
+              <span key={item} className={s["tab"]} data-shop={item} aria-current={item === page ? "page" : undefined}>
                 {item === "cart" ? `${LABEL[item]} (${String(cart)})` : LABEL[item]}
-              </button>
+              </span>
             ))}
           </nav>
           {page === "home" && (
@@ -116,21 +69,11 @@ export function MiniShop({ state, pulse = false, onCall }: Props) {
                 <Notebook />
               </span>
               <div className={s["copy"]}>
-                <h5 ref={heading} tabIndex={-1}>
-                  Field notebooks
-                </h5>
+                <h5>Field notebooks</h5>
                 <p>Dot grid, 96 pages.</p>
-                <button
-                  type="button"
-                  className={`${s["cta"] ?? ""} ${pulse && live ? (s["pulse"] ?? "") : ""}`}
-                  disabled={!live}
-                  onClick={() => {
-                    go("product");
-                    setMoved(moved + 1);
-                  }}
-                >
+                <span className={s["cta"]} data-shop="view">
                   View notebook
-                </button>
+                </span>
               </div>
             </div>
           )}
@@ -140,13 +83,11 @@ export function MiniShop({ state, pulse = false, onCall }: Props) {
                 <Notebook />
               </span>
               <div className={s["copy"]}>
-                <h5 ref={heading} tabIndex={-1}>
-                  Field notebook · A5
-                </h5>
+                <h5>Field notebook · A5</h5>
                 <p>€12</p>
-                <button type="button" className={s["cta"]} disabled={!live} onClick={add}>
+                <span className={s["cta"]} data-shop="add">
                   Add to cart
-                </button>
+                </span>
               </div>
             </div>
           )}
@@ -155,19 +96,15 @@ export function MiniShop({ state, pulse = false, onCall }: Props) {
               <div className={s["copy"]}>
                 {cart > 0 ? (
                   <>
-                    <h5 ref={heading} tabIndex={-1}>
-                      {cart} × Field notebook
-                    </h5>
+                    <h5>{cart} × Field notebook</h5>
                     <p>€{cart * 12}</p>
-                    <button type="button" className={s["cta"]} disabled={!live} onClick={checkout}>
+                    <span className={s["cta"]} data-shop="checkout">
                       Checkout
-                    </button>
+                    </span>
                   </>
                 ) : (
                   <>
-                    <h5 ref={heading} tabIndex={-1}>
-                      {ordered ? "Order placed." : "Your cart is empty."}
-                    </h5>
+                    <h5>{ordered ? "Order placed." : "Your cart is empty."}</h5>
                     <p>{ordered ? "Thank you." : "Add a notebook from the product page."}</p>
                   </>
                 )}

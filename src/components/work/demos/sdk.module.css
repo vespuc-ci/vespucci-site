@@ -54,14 +54,16 @@
   display: grid;
   grid-template-rows: auto 1fr;
 }
-.window[data-state="inert"] .content {
-  opacity: 0.7;
-}
 .nav {
   display: flex;
   border-bottom: 1px solid var(--rule);
 }
-.window button {
+/* Pages and actions are display-only: the ghost cursor presses them, so these are spans, not buttons. */
+.window .tab,
+.window .cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font: inherit;
   min-height: 44px;
   min-width: 44px;
@@ -70,23 +72,15 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  cursor: pointer;
+  pointer-events: none;
 }
-.nav button + button {
+.nav .tab + .tab {
   border-left: 1px solid var(--rule);
 }
-.nav button[aria-current="page"] {
+.nav .tab[aria-current="page"] {
   color: var(--primary);
   text-decoration: underline;
   font-weight: 700;
-}
-.window button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.window button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
 }
 .page {
   display: grid;
@@ -110,13 +104,6 @@
   font:
     1rem/1.2 Georgia,
     serif;
-}
-.page h5:focus {
-  outline: none;
-}
-.page h5:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 .page p {
   margin: 0;
@@ -154,29 +141,22 @@
   background: var(--primary);
   color: var(--paper);
 }
-.window .cta:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--primary) 85%, var(--ink));
-  background: color-mix(in srgb, var(--primary) 85%, var(--ink));
-}
-.window .cta:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-.pulse {
-  box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 4px var(--primary);
-}
 
 /* Delivery pipe: website → queue → pipe → server. Fills the demo stage: the shop window takes the spare height. */
 .delivery {
   position: relative;
   container-type: inline-size;
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  row-gap: 0.6rem;
   height: 100%;
   min-width: 0;
   min-height: 0;
+}
+.top {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 .stage {
   display: grid;
@@ -431,10 +411,10 @@
 .cell {
   --tint: color-mix(in srgb, var(--brand) 75%, var(--ink));
 }
-.cell:has([aria-pressed="true"])::before {
+.cell:has([data-open])::before {
   border-top-color: var(--primary);
 }
-/* Framework nodes are kit toggles (colours, border, states from buttonClass); this only lays out icon over name. */
+/* Framework nodes are display-only kit buttons; this only lays out icon over name and marks the open one. */
 .cell .node {
   display: grid;
   justify-items: center;
@@ -442,6 +422,15 @@
   width: 100%;
   padding: 0.5rem 0.25rem 0.45rem;
   text-align: center;
+  cursor: default;
+  pointer-events: none;
+}
+/* The node the code panel is showing, styled the way the kit marks a pressed toggle. */
+.cell .node[data-open] {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 700;
 }
 .icon {
   display: block;
@@ -535,9 +524,6 @@
   .content {
     transition: opacity 0.2s ease;
   }
-  .pulse {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
   .grainDot {
     animation: pop 0.18s ease-out both;
   }
@@ -591,13 +577,6 @@
 @keyframes fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes pulse {
-  50% {
-    box-shadow:
-      0 0 0 2px var(--paper),
-      0 0 0 4px transparent;
   }
 }
 @keyframes pop {

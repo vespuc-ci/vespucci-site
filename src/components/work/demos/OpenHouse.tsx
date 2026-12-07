@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Button, Demo } from "./kit/Demo";
+import { Cta } from "./kit/Cta";
+import { Demo } from "./kit/Demo";
 import kit from "./kit/Demo.module.css";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow, Run } from "./kit/autoplay";
 import s from "./OpenHouse.module.css";
 
 /** The demo's reaction set: closed, like the product's, but loosened for play (names, rotate). Illustrative. */
@@ -143,13 +146,8 @@ export function OpenHouse() {
   const [tally, setTally] = useState<Partial<Record<Kind, number>>>({ love: 1 });
   const [fx, setFx] = useState<Readonly<Record<string, Fx>>>({});
   const [floats, setFloats] = useState<ReadonlyArray<Float>>([]);
-  const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const [onScreen, setOnScreen] = useState(true);
-  const [pageVisible, setPageVisible] = useState(true);
   const [announcement, setAnnouncement] = useState("");
 
-  const rootRef = useRef<HTMLDivElement>(null);
   const visitorsRef = useRef(visitors);
   visitorsRef.current = visitors;
   const busyRef = useRef(new Set<number>());
@@ -159,6 +157,13 @@ export function OpenHouse() {
 
   const next = () => seqRef.current++;
   const walkMs = () => (reduceRef.current ? 0 : WALK_MS);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach(timer => {
+      window.clearTimeout(timer);
+    });
+    timersRef.current.clear();
+  }, []);
 
   const later = (run: () => void, ms: number) => {
     const timer = window.setTimeout(() => {
@@ -321,25 +326,45 @@ export function OpenHouse() {
   const tickRef = useRef(tick);
   tickRef.current = tick;
 
-  const askAbout = (piece: Piece) => {
-    const idle = visitorsRef.current.filter(visitor => !visitor.leaving && !busyRef.current.has(visitor.id));
-    const closest = idle.sort(
-      (a, b) => Math.hypot(a.x - piece.x, a.y - piece.y) - Math.hypot(b.x - piece.x, b.y - piece.y)
-    )[0];
-    if (closest) {
-      const kind = pick(OBJECT_KINDS);
-      react(closest.id, kind, piece);
-      setAnnouncement(`${closest.name}: ${REACTIONS[kind].word} the ${piece.name}`);
-      return;
+  /** The opening beat: a guest comes in, walks up to a piece and reacts; a full room makes space first. */
+  const inviteBeat = async (run: Run) => {
+    const present = visitorsRef.current.filter(visitor => !visitor.leaving);
+    if (present.length >= MAX_VISITORS) {
+      leave(pick(present).id);
+      await run.wait(run.reduce ? 0 : WAVE_MS + WALK_MS);
     }
+    const piece = pick(FURNITURE);
     const name = join(piece);
-    setAnnouncement(name ? `${name} came in to look at the ${piece.name}` : "Everyone is busy, try again in a moment");
+    if (name) {
+      setAnnouncement(`${name} came in to look at the ${piece.name}.`);
+    }
   };
 
-  const invite = () => {
-    const name = join();
-    setAnnouncement(name ? `${name} joined` : "The room is full");
+  /** One invite, then the ambient room forever; replay cancels the run and starts over. */
+  const flow: Flow = async run => {
+    clearTimers();
+    busyRef.current.clear();
+    seqRef.current = INITIAL.length;
+    visitorsRef.current = INITIAL;
+    setVisitors(INITIAL);
+    setTally({ love: 1 });
+    setFx({});
+    setFloats([]);
+    setAnnouncement("");
+    run.signal.addEventListener("abort", clearTimers, { once: true });
+
+    await run.wait(run.reduce ? 0 : 300);
+    await inviteBeat(run);
+
+    if (run.reduce) {
+      return;
+    }
+    for (;;) {
+      await run.wait(2400 + Math.random() * 1200);
+      tickRef.current();
+    }
   };
+  const { ref, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -348,86 +373,35 @@ export function OpenHouse() {
     };
     onMotion();
     motion.addEventListener("change", onMotion);
-    setReady(true);
-    const onVisibility = () => {
-      setPageVisible(!document.hidden);
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    const node = rootRef.current;
-    const observer =
-      node && "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            ([entry]) => {
-              setOnScreen(entry?.isIntersecting ?? true);
-            },
-            { threshold: 0.2 }
-          )
-        : null;
-    if (node) {
-      observer?.observe(node);
-    }
-    const timers = timersRef.current;
     return () => {
       motion.removeEventListener("change", onMotion);
-      document.removeEventListener("visibilitychange", onVisibility);
-      observer?.disconnect();
-      timers.forEach(timer => {
-        window.clearTimeout(timer);
-      });
-      timers.clear();
+      clearTimers();
     };
-  }, []);
-
-  const playing = ready && !paused && onScreen && pageVisible;
-  useEffect(() => {
-    if (!playing) {
-      return undefined;
-    }
-    let timer = 0;
-    const loop = (ms: number) => {
-      timer = window.setTimeout(() => {
-        tickRef.current();
-        loop(2400 + Math.random() * 1200);
-      }, ms);
-    };
-    loop(900);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [playing]);
+  }, [clearTimers]);
 
   const present = visitors.filter(visitor => !visitor.leaving).length;
   const counted = KIND_ORDER.filter(kind => (tally[kind] ?? 0) > 0);
 
   const stage = (
-    <div className={s["house"]} ref={rootRef}>
-      <div
-        className={s["room"]}
-        role="group"
-        aria-label={`Floor plan with ${String(present)} visitors. Choose a piece of furniture to ask a visitor about it.`}
-      >
+    <div className={s["house"]} ref={ref}>
+      <div className={s["room"]} role="group" aria-label={`Floor plan with ${String(present)} visitors.`}>
         <span className={s["rug"]} aria-hidden="true" />
         <span className={s["window"]} aria-hidden="true" />
         <span className={s["door"]} aria-hidden="true" />
         {FURNITURE.map(piece => {
           const effect = fx[piece.id];
           return (
-            <button
+            <span
               key={piece.id}
-              type="button"
               className={s["piece"]}
               style={{ "--x": piece.x, "--y": piece.y } as CSSProperties}
               data-target={effect ? "" : undefined}
-              disabled={!ready}
-              aria-label={`Ask a visitor about the ${piece.name}`}
-              onClick={() => {
-                askAbout(piece);
-              }}
+              aria-hidden="true"
             >
-              <span key={effect?.key ?? "idle"} className={s["glyph"]} data-fx={effect?.kind} aria-hidden="true">
+              <span key={effect?.key ?? "idle"} className={s["glyph"]} data-fx={effect?.kind}>
                 {piece.emoji}
               </span>
-            </button>
+            </span>
           );
         })}
         {visitors.map(visitor => (
@@ -474,7 +448,11 @@ export function OpenHouse() {
             </li>
           ))}
         </ul>
-        <span className={s["note"]}>illustrative</span>
+        <div className={s["cta"]}>
+          <Cta ready={ready} onClick={replay}>
+            Invite a guest
+          </Cta>
+        </div>
       </div>
       <p className={kit["sr"]} aria-live="polite">
         {announcement}
@@ -482,22 +460,5 @@ export function OpenHouse() {
     </div>
   );
 
-  const controls = (
-    <>
-      <Button variant="primary" onClick={invite} disabled={!ready || present >= MAX_VISITORS}>
-        Invite 👋
-      </Button>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setPaused(value => !value);
-        }}
-        disabled={!ready}
-      >
-        {paused ? "Play ▶" : "Pause ⏸"}
-      </Button>
-    </>
-  );
-
-  return <Demo stage={stage} controls={controls} />;
+  return <Demo stage={stage} />;
 }

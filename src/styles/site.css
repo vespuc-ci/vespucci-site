@@ -46,7 +46,9 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  padding-inline: clamp(1.25rem, 6vw, 8rem);
+  /* Page margin. Full-bleed blocks (the home showcase card) cancel it with a negative margin. */
+  --gutter: clamp(1.25rem, 6vw, 8rem);
+  padding-inline: var(--gutter);
   min-height: 100svh;
   display: flex;
   flex-direction: column;

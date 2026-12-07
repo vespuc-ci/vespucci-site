@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Demo } from "./kit/Demo";
+import { Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow, Run } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
 import stage from "./kit/stage.module.css";
 import s from "./OneScene.module.css";
 
@@ -299,6 +302,8 @@ interface Timing {
 
 const FURNISH: Timing = { room: 0, piece: 450, stagger: 110 };
 const SHUFFLE: Timing = { room: 650, piece: 650, stagger: 45 };
+const FURNISH_HOLD_MS = 1400;
+const SHUFFLE_HOLD_MS = 2200;
 const DROP = 90;
 
 function targetFrame(layout: Layout, furnished: boolean, from: Frame): Frame {
@@ -537,18 +542,16 @@ function Dice({ face, rolled }: { readonly face: number; readonly rolled: boolea
 const placedCount = (layout: Layout) => layout.placements.filter(Boolean).length;
 
 export function OneScene() {
-  const [ready, setReady] = useState(false);
-  const [layout, setLayout] = useState(INITIAL_LAYOUT);
-  const [furnished, setFurnished] = useState(false);
   const [frame, setFrame] = useState(INITIAL_FRAME);
   const [face, setFace] = useState(5);
   const [rolls, setRolls] = useState(0);
   const [announcement, setAnnouncement] = useState("");
   const current = useRef(INITIAL_FRAME);
+  const layout = useRef<Layout>(INITIAL_LAYOUT);
+  const furnished = useRef(false);
   const raf = useRef(0);
 
   useEffect(() => {
-    setReady(true);
     return () => {
       cancelAnimationFrame(raf.current);
     };
@@ -578,33 +581,38 @@ export function OneScene() {
     raf.current = requestAnimationFrame(tick);
   };
 
-  const toggleFurnish = () => {
-    const next = !furnished;
-    setFurnished(next);
-    animate(targetFrame(layout, next, current.current), FURNISH);
-    setAnnouncement(
-      next
-        ? `Furnished: ${String(placedCount(layout))} pieces placed in the plan and the walkthrough.`
-        : "Room cleared in both views."
-    );
+  const furnish = async (run: Run) => {
+    furnished.current = true;
+    animate(targetFrame(layout.current, true, current.current), FURNISH);
+    setAnnouncement(`Furnished: ${String(placedCount(layout.current))} pieces placed in the plan and the walkthrough.`);
+    await run.wait(run.reduce ? 0 : totalMs(FURNISH) + FURNISH_HOLD_MS);
   };
 
-  const shuffle = () => {
+  const shuffle = async (run: Run) => {
     const rand = mulberry32(Math.floor(Math.random() * 2 ** 32));
     const room = randomRoom(rand);
     const next: Layout = { room, placements: place(rand, room) };
-    setLayout(next);
-    animate(targetFrame(next, furnished, current.current), SHUFFLE);
+    layout.current = next;
+    animate(targetFrame(next, true, current.current), SHUFFLE);
     setFace(previous => ((previous + Math.floor(Math.random() * 5)) % 6) + 1);
     setRolls(count => count + 1);
-    setAnnouncement(
-      `New ${shapeName(room)} room${furnished ? `, ${String(placedCount(next))} pieces rearranged` : ""}. Both views updated.`
-    );
+    setAnnouncement(`New ${shapeName(room)} room, ${String(placedCount(next))} pieces rearranged. Both views updated.`);
+    await run.wait(run.reduce ? 0 : totalMs(SHUFFLE) + SHUFFLE_HOLD_MS);
   };
+
+  /** Furnish an empty room once; every later run (the CTA, the loop) shuffles the furnished room twice. */
+  const flow: Flow = async run => {
+    if (!furnished.current) {
+      await furnish(run);
+    }
+    await shuffle(run);
+    await shuffle(run);
+  };
+  const { ref, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   const stageContent = (
     <>
-      <div className={s["views"]}>
+      <div className={s["views"]} ref={ref}>
         <div className={`${stage["card"] ?? ""} ${s["card"] ?? ""}`}>
           <h4>Plan · 2D</h4>
           <Plan frame={frame} />
@@ -621,17 +629,9 @@ export function OneScene() {
   );
 
   const controls = (
-    <>
-      <Button variant="primary" onClick={toggleFurnish} disabled={!ready}>
-        {furnished ? "Clear room" : "Furnish"}
-      </Button>
-      <Button variant="secondary" onClick={shuffle} disabled={!ready}>
-        <span className={s["label"]}>
-          <Dice key={rolls} face={face} rolled={rolls > 0} />
-          Shuffle
-        </span>
-      </Button>
-    </>
+    <Cta ready={ready} onClick={replay} icon={<Dice key={rolls} face={face} rolled={rolls > 0} />}>
+      Shuffle room
+    </Cta>
   );
 
   return <Demo stage={stageContent} controls={controls} />;

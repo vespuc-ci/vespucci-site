@@ -43,13 +43,6 @@
 .menuWrap {
   position: relative;
 }
-.option:focus-visible,
-.tool:focus-visible,
-.tile:focus-visible,
-.handle:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
 
 .menu {
   position: absolute;
@@ -77,13 +70,8 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
-.option:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 10%, var(--paper));
-}
-.option:disabled {
-  cursor: default;
+.option[data-state] {
   opacity: 0.5;
 }
 .check {
@@ -233,7 +221,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Small visible tools with 44px hit areas extended by ::after. */
+/* Small tools, drawn as part of the chrome. */
 .tool {
   position: relative;
   flex: none;
@@ -246,19 +234,6 @@
   border-left: 1px solid var(--rule);
   background: transparent;
   color: var(--ink);
-  cursor: pointer;
-}
-.tool::after {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
-}
-.tool:hover:not(:disabled) {
-  color: var(--primary);
-}
-.tool:disabled {
-  cursor: default;
-  opacity: 0.5;
 }
 .tool svg {
   width: 0.9rem;
@@ -294,23 +269,8 @@
   background: transparent;
   color: var(--ink);
   opacity: 0.55;
-  cursor: nwse-resize;
-  touch-action: none;
   display: grid;
   place-items: end;
-}
-.handle::after {
-  content: "";
-  position: absolute;
-  inset: -10px 0 0 -10px;
-}
-.handle:hover:not(:disabled),
-.handle:focus-visible {
-  opacity: 1;
-  color: var(--primary);
-}
-.handle:disabled {
-  cursor: default;
 }
 .handle svg {
   width: 0.7rem;
@@ -332,10 +292,6 @@
   border: 1px solid var(--primary);
   background: color-mix(in srgb, var(--primary) 10%, var(--paper));
   color: var(--primary);
-  cursor: pointer;
-}
-.tile:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 18%, var(--paper));
 }
 .tile .icon {
   width: 2rem;

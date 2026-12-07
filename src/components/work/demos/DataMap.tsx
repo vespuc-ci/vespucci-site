@@ -1,6 +1,8 @@
-import { useEffect, useReducer, useState } from "react";
-import type { KeyboardEvent } from "react";
-import { Button, Demo } from "./kit/Demo";
+import { useReducer } from "react";
+import { Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
 import s from "./kit/stage.module.css";
 import m from "./DataMap.module.css";
 
@@ -160,13 +162,7 @@ type Outline = typeof CURSOR | typeof PICKED;
 
 const lit = (selected: Cell | null, row: number, col: number) => !selected || isAt(selected, row, col);
 
-interface MapProps {
-  readonly state: State;
-  readonly onPoint: (row: number, col: number) => void;
-  readonly onPick: (row: number, col: number) => void;
-}
-
-function Flat({ state, onPoint, onPick }: MapProps) {
+function Flat({ state }: { readonly state: State }) {
   const { selected } = state;
   const outline = (cell: Cell, style: Outline) => (
     <rect x={cell.col * CELL + 1.5} y={cell.row * CELL + 1.5} width={CELL - 3} height={CELL - 3} style={style} />
@@ -182,12 +178,6 @@ function Flat({ state, onPoint, onPick }: MapProps) {
           width={CELL}
           height={CELL}
           style={{ fill: faded(fill(value), lit(selected, row, col)), stroke: "var(--paper)", strokeWidth: 1 }}
-          onPointerEnter={() => {
-            onPoint(row, col);
-          }}
-          onClick={() => {
-            onPick(row, col);
-          }}
         />
       ))}
       {!isAt(selected, state.row, state.col) && outline(state, CURSOR)}
@@ -231,7 +221,7 @@ function Prism({
 }
 
 /** Drawn back to front; a selected column is drawn again on top so nearer columns never hide it. */
-function Extruded({ state, onPoint, onPick }: MapProps) {
+function Extruded({ state }: { readonly state: State }) {
   const { selected } = state;
   const ordered = [...CELLS].sort((a, b) => a.row + a.col - (b.row + b.col));
   const outline = (cell: Cell, style: Outline) => (
@@ -244,16 +234,7 @@ function Extruded({ state, onPoint, onPick }: MapProps) {
       aria-hidden="true"
     >
       {ordered.map(({ row, col, value }) => (
-        <g
-          key={`${String(row)}-${String(col)}`}
-          className={m["tile"]}
-          onPointerEnter={() => {
-            onPoint(row, col);
-          }}
-          onClick={() => {
-            onPick(row, col);
-          }}
-        >
+        <g key={`${String(row)}-${String(col)}`} className={m["tile"]}>
           <Prism row={row} col={col} value={value} on={lit(selected, row, col)} />
         </g>
       ))}
@@ -423,97 +404,84 @@ function Histogram({ selected }: { readonly selected: Cell | null }) {
   );
 }
 
-const KEYS: Partial<Record<string, readonly [number, number]>> = {
-  ArrowUp: [-1, 0],
-  ArrowDown: [1, 0],
-  ArrowLeft: [0, -1],
-  ArrowRight: [0, 1],
-};
+const CENTRE: Cell = { row: 7, col: 7 };
+const STEP_MS = 120;
+const HIGH_HOLD_MS = 1800;
+const MODE_HOLD_MS = 2000;
+const LOW_HOLD_MS = 1800;
+/** Districts ranked by value, so the flow can pick a clear high and a clear low one at random. */
+const RANKED = [...CELLS].sort((a, b) => b.value - a.value);
+const HIGH = RANKED.slice(0, 12);
+const LOW = RANKED.slice(-12);
+
+function randomCell(list: ReadonlyArray<Cell>): Cell {
+  return list[Math.floor(Math.random() * list.length)] ?? CENTRE;
+}
 
 export function DataMap() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    setReady(true);
-  }, []);
+
+  /** Reset to 2D and All, walk to a random high district, lift to 3D, walk to a random low one, then clear. */
+  const flow: Flow = async run => {
+    dispatch({ type: "clear" });
+    dispatch({ type: "mode", mode: "2d" });
+    dispatch({ type: "point", row: CENTRE.row, col: CENTRE.col });
+    const at = { row: CENTRE.row, col: CENTRE.col };
+
+    const travel = async (target: Cell) => {
+      if (run.reduce) {
+        at.row = target.row;
+        at.col = target.col;
+        dispatch({ type: "point", row: target.row, col: target.col });
+        return;
+      }
+      while (at.row !== target.row) {
+        const dRow = Math.sign(target.row - at.row);
+        at.row += dRow;
+        dispatch({ type: "move", dRow, dCol: 0 });
+        await run.wait(STEP_MS);
+      }
+      while (at.col !== target.col) {
+        const dCol = Math.sign(target.col - at.col);
+        at.col += dCol;
+        dispatch({ type: "move", dRow: 0, dCol });
+        await run.wait(STEP_MS);
+      }
+    };
+
+    const select = async (target: Cell, hold: number) => {
+      await travel(target);
+      dispatch({ type: "toggle", row: target.row, col: target.col, landUse: randomLandUse() });
+      await run.wait(run.reduce ? 400 : hold);
+    };
+
+    await select(randomCell(HIGH), HIGH_HOLD_MS);
+    dispatch({ type: "mode", mode: "3d" });
+    await run.wait(run.reduce ? 300 : MODE_HOLD_MS);
+    await select(randomCell(LOW), LOW_HOLD_MS);
+    dispatch({ type: "clear" });
+  };
+  const { ref, ready, replay } = useAutoplay(flow);
 
   const value = districtValue(state.row, state.col);
-  const onPoint = (row: number, col: number) => {
-    dispatch({ type: "point", row, col });
-  };
-  const onPick = (row: number, col: number) => {
-    dispatch({ type: "toggle", row, col, landUse: randomLandUse() });
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onPick(state.row, state.col);
-      return;
-    }
-    if (event.key === "Escape") {
-      if (state.selected) {
-        event.preventDefault();
-      }
-      dispatch({ type: "clear" });
-      return;
-    }
-    const move = KEYS[event.key];
-    if (!move) {
-      return;
-    }
-    event.preventDefault();
-    dispatch({ type: "move", dRow: move[0], dCol: move[1] });
-  };
 
   const controls = (
-    <div className={m["controls"]} role="group" aria-label="Controls">
-      <Button
-        pressed={state.mode === "2d"}
-        disabled={!ready}
-        onClick={() => {
-          dispatch({ type: "mode", mode: "2d" });
-        }}
-      >
-        2D
-      </Button>
-      <Button
-        pressed={state.mode === "3d"}
-        disabled={!ready}
-        onClick={() => {
-          dispatch({ type: "mode", mode: "3d" });
-        }}
-      >
-        3D
-      </Button>
-      <Button
-        disabled={!ready || !state.selected}
-        onClick={() => {
-          dispatch({ type: "clear" });
-        }}
-      >
-        All
-      </Button>
+    <div className={m["controls"]}>
+      <Cta ready={ready} onClick={replay}>
+        Explore a district
+      </Cta>
+      <div className={m["mode"]}>
+        <span data-active={state.mode === "2d" ? "true" : undefined}>2D</span>
+        <span data-active={state.mode === "3d" ? "true" : undefined}>3D</span>
+      </div>
     </div>
   );
 
   const stage = (
-    <div className={m["wrap"]}>
+    <div className={m["wrap"]} ref={ref}>
       <div className={m["layout"]}>
-        <div
-          className={`${s["map"] ?? ""} ${m["map"] ?? ""}`}
-          role="application"
-          aria-roledescription="district map"
-          aria-label="Synthetic district map. Arrow keys move, Enter selects or clears a district, Escape shows all."
-          aria-describedby="geo-map-readout"
-          tabIndex={ready ? 0 : -1}
-          onKeyDown={onKeyDown}
-        >
-          {state.mode === "2d" ? (
-            <Flat state={state} onPoint={onPoint} onPick={onPick} />
-          ) : (
-            <Extruded state={state} onPoint={onPoint} onPick={onPick} />
-          )}
+        <div className={`${s["map"] ?? ""} ${m["map"] ?? ""}`}>
+          {state.mode === "2d" ? <Flat state={state} /> : <Extruded state={state} />}
         </div>
         <div className={m["side"]}>
           {controls}

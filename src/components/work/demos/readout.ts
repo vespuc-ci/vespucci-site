@@ -19,6 +19,8 @@ const LATENCY_MS: readonly [number, number] = [300, 900];
 const SPIKE_CHANCE = 0.15;
 /** How long a pin stays on the map; its fade is timed to match. */
 export const PIN_LIFE_MS = 4400;
+/** Round trip of the deliberately slow reply the demo sends. */
+export const SLOW_REPLY_MS = 2600;
 
 /** City map in its own units. */
 export const MAP_W = 240;
@@ -163,11 +165,18 @@ export function synthesize(tick: number): Reading {
   return { tick, sessions, eventsPerSession: Math.round(epsAt(tick) * 10) / 10, history, mix: mixAt(tick) };
 }
 
+export interface Dropped {
+  readonly id: number;
+  readonly tick: number;
+}
+
 export interface ReadoutState {
   readonly reading: Reading;
   readonly hidden: boolean;
   /** Events on the map right now, oldest first. */
   readonly pins: ReadonlyArray<Pin>;
+  /** The slow reply that arrived after a newer reading and was ignored. */
+  readonly dropped: Dropped | null;
 }
 
 export interface Clock {
@@ -184,16 +193,21 @@ export interface ReadoutStore {
   readonly start: () => void;
   readonly stop: () => void;
   readonly setHidden: (hidden: boolean) => void;
+  /** Asks for the current tick with a long round trip; resolves once the stale answer has been dropped. */
+  readonly probeSlow: (ms?: number) => Promise<void>;
+  /** Forgets the dropped reply and abandons any probe still in flight. */
+  readonly clearDropped: () => void;
 }
 
 export function createReadout(options: { load: Loader; clock: Clock; random?: () => number }): ReadoutStore {
   const { load, clock } = options;
   const random = options.random ?? Math.random;
   let tick = 0;
-  let state: ReadoutState = { reading: synthesize(tick), hidden: false, pins: [] };
+  let state: ReadoutState = { reading: synthesize(tick), hidden: false, pins: [], dropped: null };
   let seq = 0;
   let pinSeq = 0;
   let latest = 0;
+  let probe = 0;
   let timer: unknown = null;
   let started = false;
   const pinTimers = new Set<unknown>();
@@ -337,6 +351,7 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
       clear();
       clearPins();
       latest++;
+      probe++;
     },
     setHidden(hidden) {
       if (hidden === state.hidden) {
@@ -346,8 +361,30 @@ export function createReadout(options: { load: Loader; clock: Clock; random?: ()
       if (hidden) {
         clear();
         latest++;
+        probe++;
       } else if (started) {
         request();
+      }
+    },
+    probeSlow(ms = SLOW_REPLY_MS) {
+      const id = ++seq;
+      const mine = ++probe;
+      const at = tick;
+      set({ dropped: null });
+      return load(at, ms).then(
+        () => {
+          // Only the newest probe may report, and a reply that is not the latest request is stale by definition.
+          if (mine === probe && id !== latest) {
+            set({ dropped: { id, tick: at } });
+          }
+        },
+        () => undefined
+      );
+    },
+    clearDropped() {
+      probe++;
+      if (state.dropped !== null) {
+        set({ dropped: null });
       }
     },
   };

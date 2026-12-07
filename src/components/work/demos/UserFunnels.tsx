@@ -1,19 +1,19 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { Button, Demo } from "./kit/Demo";
-import {
-  LATENCY_MS,
-  SIMULATED_USERS,
-  STEPS,
-  canToggle,
-  initialState,
-  reducer,
-  serverCompute,
-  simulateUsers,
-} from "./funnels";
+import { Cta } from "./kit/Cta";
+import { Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow, Run } from "./kit/autoplay";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
+import { LATENCY_MS, SIMULATED_USERS, STEPS, initialState, reducer, serverCompute, simulateUsers } from "./funnels";
+import type { Action } from "./funnels";
 import s from "./UserFunnels.module.css";
 
 const numbers = new Intl.NumberFormat("en-US");
 const COUNT_MS = 600;
+/** The optional step the visitor prunes and restores: the middle of the funnel. */
+const PRUNED = 2;
+/** Time the counts have to settle before the next beat. */
+const HOLD_MS = 1200;
 /** Close to cubic-bezier(.22, 1, .36, 1), the curve the bars use. */
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
@@ -58,57 +58,52 @@ function useCountUp(targets: ReadonlyArray<number | null>): ReadonlyArray<number
 
 export function UserFunnels() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [ready, setReady] = useState(false);
-  const [refused, setRefused] = useState(false);
-  const timers = useRef(new Set<number>());
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const steps = useRef(new Map<number, HTMLElement>());
+  const { layerRef, cursor } = useGhostCursor();
 
-  useEffect(() => {
-    setReady(true);
-    const pending = timers.current;
-    return () => {
-      for (const timer of pending) {
-        window.clearTimeout(timer);
-      }
-      pending.clear();
-    };
-  }, []);
-
-  /** Every change to the funnel or to the stored users is a round trip; the server's answer is drawn as is. */
-  const { request, active, tally, result, note } = state;
-  useEffect(() => {
-    if (!request.pending) {
-      return;
+  /** One round trip: the change lands, then the stand-in server answers with the recomputed funnel. */
+  const ask = async (run: Run, action: Action) => {
+    const id = stateRef.current.request.id + 1;
+    dispatch(action);
+    await run.wait(run.reduce ? 160 : LATENCY_MS);
+    const now = stateRef.current;
+    if (now.request.id === id) {
+      dispatch({ type: "answer", id, result: serverCompute(now.active, now.tally) });
     }
-    const { id } = request;
-    const timer = window.setTimeout(() => {
-      timers.current.delete(timer);
-      dispatch({ type: "answer", id, result: serverCompute(active, tally) });
-    }, LATENCY_MS);
-    timers.current.add(timer);
-  }, [request, active, tally]);
+  };
 
+  /** A batch of new users, then the visitor prunes the middle step and puts it back. */
+  const flow: Flow = async run => {
+    cursor.reset();
+    await ask(run, { type: "simulate", users: simulateUsers() });
+    await run.wait(run.reduce ? 0 : HOLD_MS);
+
+    await cursor.moveTo(run, steps.current.get(PRUNED));
+    await cursor.click(run);
+    await ask(run, { type: "toggle", step: PRUNED });
+    await run.wait(run.reduce ? 0 : 500);
+
+    await cursor.moveTo(run, steps.current.get(PRUNED), { x: 0, y: 0 }, 250);
+    await cursor.click(run);
+    await ask(run, { type: "toggle", step: PRUNED });
+    cursor.hide();
+  };
+  const { ref, ready, replay } = useAutoplay(flow);
+
+  const { request, active, tally, result, note } = state;
   const shown = useCountUp(result.counts);
   const stored = tally.reduce((sum, n) => sum + n, 0);
   const last = result.counts.findLastIndex(count => count !== null);
 
-  const toggle = (step: number) => {
-    if (!canToggle(active, step)) {
-      setRefused(true);
-      return;
-    }
-    setRefused(false);
-    dispatch({ type: "toggle", step });
-  };
-
-  let live = "";
-  if (refused) {
-    live = "A funnel needs two steps.";
-  } else if (note !== "" && !request.pending) {
-    live = `${note} Server answered: ${numbers.format(result.counts[0] ?? 0)} signed up → ${numbers.format(result.counts[last] ?? 0)} ${(STEPS[last] ?? "").toLowerCase()}.`;
-  }
+  const live =
+    note !== "" && !request.pending
+      ? `${note} Server answered: ${numbers.format(result.counts[0] ?? 0)} signed up → ${numbers.format(result.counts[last] ?? 0)} ${(STEPS[last] ?? "").toLowerCase()}.`
+      : "";
 
   const stage = (
-    <div className={s["stage"]}>
+    <div className={s["stage"]} ref={ref}>
       <div className={s["layout"]}>
         <ol className={s["cake"]} aria-busy={request.pending} aria-label="Funnel">
           {STEPS.map((step, i) => {
@@ -119,24 +114,19 @@ export function UserFunnels() {
             const conversion = active[i + 1] === true ? result.conversions[i + 1] : null;
             return (
               <li key={step} className={s["tier"]} data-skipped={on ? undefined : ""}>
-                {i === 0 ? (
-                  <span className={s["step"]} data-fixed="">
-                    {step}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={s["step"]}
-                    aria-pressed={on}
-                    aria-disabled={canToggle(active, i) ? undefined : true}
-                    disabled={!ready}
-                    onClick={() => {
-                      toggle(i);
-                    }}
-                  >
-                    {step}
-                  </button>
-                )}
+                <span
+                  className={s["step"]}
+                  data-fixed={i === 0 ? "" : undefined}
+                  ref={el => {
+                    if (el) {
+                      steps.current.set(i, el);
+                    } else {
+                      steps.current.delete(i);
+                    }
+                  }}
+                >
+                  {step}
+                </span>
                 <span className={s["layer"]} aria-hidden="true">
                   <span className={s["slab"]} style={{ width: `${String(Math.max(width, 1.5))}%` }} />
                 </span>
@@ -169,17 +159,10 @@ export function UserFunnels() {
           })}
         </ol>
         <div className={s["side"]}>
-          <div role="group" aria-label="Controls" className={s["controls"]}>
-            <Button
-              variant="primary"
-              disabled={!ready}
-              onClick={() => {
-                setRefused(false);
-                dispatch({ type: "simulate", users: simulateUsers() });
-              }}
-            >
-              Simulate {SIMULATED_USERS} new users
-            </Button>
+          <div className={s["controls"]}>
+            <Cta ready={ready} onClick={replay}>
+              Simulate {SIMULATED_USERS} users
+            </Cta>
           </div>
           <div className={s["server"]} data-busy={request.pending ? "" : undefined}>
             <h4>Server · {numbers.format(stored)} users</h4>
@@ -202,6 +185,7 @@ export function UserFunnels() {
       <p className={s["sr"]} aria-live="polite">
         {live}
       </p>
+      <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
     </div>
   );
 

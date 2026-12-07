@@ -8,7 +8,7 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   container-type: size;
   font:
     0.76rem/1.5 ui-monospace,
@@ -52,12 +52,55 @@
   }
 }
 .widget {
+  position: relative;
   border: 1px solid var(--rule);
   padding: 0.75rem;
   min-width: 0;
   display: grid;
   align-content: start;
   gap: 0.5rem;
+}
+
+/* The demo's one control, above the widgets, with room for the sticker. */
+.action {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.55rem 0 0.6rem;
+}
+
+/* The stamp for the superseded reply: struck through, over the sessions heading row. */
+.late {
+  position: absolute;
+  top: 0.62rem;
+  right: 0.7rem;
+  max-width: 62%;
+  overflow: hidden;
+  padding: 0 0.15rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.62rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: line-through;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 1.5px;
+  opacity: 0;
+  pointer-events: none;
+}
+.late[data-shown] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .late {
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+    transform: translateY(-3px);
+  }
+  .late[data-shown] {
+    transform: none;
+  }
 }
 .wh {
   display: flex;

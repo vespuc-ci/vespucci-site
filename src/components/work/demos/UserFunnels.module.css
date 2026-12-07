@@ -25,7 +25,7 @@
 /* Funnel on the left, Simulate and the server on the right; stacked when the demo is narrow. */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 12rem;
+  grid-template-columns: minmax(0, 1fr) 13rem;
   grid-template-rows: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
@@ -88,23 +88,6 @@
 }
 .step[data-fixed]::before {
   opacity: 0.45;
-}
-button.step {
-  cursor: pointer;
-}
-button.step:hover:not(:disabled) {
-  text-decoration: underline;
-}
-button.step:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-button.step[aria-disabled="true"] {
-  cursor: not-allowed;
-}
-button.step:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
 }
 .tier[data-skipped] .step {
   text-decoration: line-through;
@@ -227,7 +210,7 @@ button.step:focus-visible {
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .side {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: start;
   }
   .tier {
