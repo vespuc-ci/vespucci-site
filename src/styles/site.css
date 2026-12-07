@@ -26,7 +26,7 @@ header nav a[aria-current="page"] {
 :root[data-theme="dark"] {
   color-scheme: dark;
   --primary: #d6fe68;
-  --paper: #191b16;
+  --paper: #0b0c0a;
   --ink: #f4f4e9;
   --rule: #56594c;
 }
@@ -34,7 +34,7 @@ header nav a[aria-current="page"] {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --primary: #d6fe68;
-    --paper: #191b16;
+    --paper: #0b0c0a;
     --ink: #f4f4e9;
     --rule: #56594c;
   }
@@ -54,8 +54,7 @@ body {
   flex-direction: column;
   font-family: Georgia, serif;
 }
-header,
-footer {
+header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -76,8 +75,7 @@ em,
 figure {
   color: var(--primary);
 }
-.label,
-footer {
+.label {
   font:
     0.76rem/1.5 ui-monospace,
     monospace;
@@ -124,9 +122,6 @@ svg {
   display: block;
   width: 100%;
 }
-footer {
-  border-top: 1px solid var(--rule);
-}
 .skip {
   position: absolute;
   left: 1rem;
@@ -148,8 +143,5 @@ footer {
   }
   figure {
     width: min(40vw, 11rem);
-  }
-  footer {
-    flex-wrap: wrap;
   }
 }

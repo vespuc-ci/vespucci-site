@@ -1,0 +1,123 @@
+---
+import { projects } from './work/content';
+import ship from '../assets/footer/ship.webp';
+
+// The README's launch plan: contact is a mailto link. Confirm the inbox before shipping.
+const email = 'hello@vespuc.ci';
+const year = new Date().getFullYear();
+---
+<footer style={`--art: url(${ship.src}); --ratio: ${ship.width} / ${ship.height}`}>
+  <div class="field">
+    <div class="intro">
+      <a class="brand" href="/">vespucci<span>.</span></a>
+      <p class="tagline">An independent studio for product, design and software.</p>
+    </div>
+
+    <div class="cta">
+      <p class="label">Start a project</p>
+      <p class="pitch">Discovery is not enough.<br />Tell us what comes after.</p>
+      <a class="mail" href={`mailto:${email}`}>{email}&nbsp;→</a>
+    </div>
+
+    <nav class="cases" aria-label="Case studies">
+      <p class="label">Case studies</p>
+      <ul>
+        {projects.map((project) => <li><a href={`/work#${project.id}`}>{project.name}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav class="studio" aria-label="Studio">
+      <p class="label">Studio</p>
+      <ul>
+        <li><a href="/work">Work</a></li>
+        <li><a href={`mailto:${email}`}>Contact</a></li>
+      </ul>
+    </nav>
+
+    <p class="legal label"><span>© {year} Vespucci</span><span>Mundus Novus</span></p>
+  </div>
+
+  {/* Engraving stored as an alpha mask (ink = opaque), painted over --paper. Light: the solid
+      ink sky continues the --primary field above. Dark: the mask is inverted (XOR with a solid
+      layer), so the sky goes dark and the white of the engraving is painted in a dimmed --primary. */}
+  <div class="art" role="img" aria-label="Engraving of a carrack sailing across ocean swells"></div>
+</footer>
+
+<style>
+  footer {
+    --field: var(--primary);
+    --text: var(--paper);
+    --art-flip: none;
+    --art-ink: var(--primary);
+    margin-inline: calc(var(--gutter) * -1);
+    margin-top: 4rem;
+    background: var(--paper);
+    color: var(--text);
+  }
+  /* Dark: a night sea. Field and sky in the page's near-black, softened lime line-work. Mirrors site.css's theme selectors. */
+  :global(:root[data-theme="dark"]) footer {
+    --field: var(--paper);
+    --text: var(--ink);
+    --art-flip: linear-gradient(#000 0 0);
+    --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
+    border-top: 1px solid var(--rule);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) footer {
+      --field: var(--paper);
+      --text: var(--ink);
+      --art-flip: linear-gradient(#000 0 0);
+      --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
+      border-top: 1px solid var(--rule);
+    }
+  }
+  .field {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 3rem 2rem;
+    padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter) 1rem;
+    background: var(--field);
+  }
+  .intro { grid-column: 1 / span 5; }
+  .cta { grid-column: 7 / -1; }
+  .cases { grid-column: 1 / span 5; }
+  .studio { grid-column: 7 / span 3; }
+  .legal { grid-column: 1 / -1; }
+
+  a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.25em; }
+  a:hover { text-decoration-color: currentColor; }
+  :focus-visible { outline-color: var(--text); }
+
+  .brand { font-size: clamp(2rem, 3.4vw, 2.8rem); letter-spacing: -0.07em; text-decoration: none; }
+  .brand span { color: inherit; }
+  .tagline { margin: 1rem 0 0; max-width: 22rem; font-style: italic; line-height: 1.5; }
+
+  .label { margin: 0 0 1rem; opacity: 0.8; }
+  .pitch { margin: 0 0 1.5rem; font-size: clamp(1.7rem, 3.2vw, 2.6rem); line-height: 1.1; letter-spacing: -0.03em; }
+  .mail { font-size: 1.15rem; }
+
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+  li a { text-decoration: none; }
+  li a:hover { text-decoration: underline; }
+
+  .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin: 1rem 0 0; }
+
+  .art {
+    aspect-ratio: var(--ratio);
+    /* On very wide screens, cap the height and lose foreground waves rather than the masts. */
+    max-height: 60rem;
+    width: 100%;
+    background: var(--art-ink);
+    mask-image: var(--art), var(--art-flip);
+    mask-size: cover;
+    mask-position: top center;
+    mask-repeat: no-repeat;
+    mask-composite: exclude;
+  }
+
+  @media (max-width: 760px) {
+    .intro, .cta, .cases, .studio { grid-column: 1 / -1; }
+    /* Taller strip on phones; crop the sides around the ship (it sits at ~62% of the width). */
+    .art { aspect-ratio: auto; height: min(18rem, 75vw); mask-position: 62% top; }
+  }
+</style>
