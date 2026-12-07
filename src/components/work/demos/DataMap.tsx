@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Demo } from "./kit/Demo";
 import { useAutoplay } from "./kit/autoplay";
 import type { Flow } from "./kit/autoplay";
@@ -139,15 +139,120 @@ const shade = (value: number, ink: number) => `color-mix(in srgb, ${fill(value)}
 /** Opaque fade toward the paper, so 3D columns stay solid when dimmed. */
 const faded = (colour: string, on: boolean) => (on ? colour : `color-mix(in srgb, ${colour}, var(--paper) 75%)`);
 
-const CELL = 20;
-const HW = 10;
-const HH = 5;
+/** Ground units per district edge: 10 px per iso half-width once the camera has turned 45°. */
+const UNIT = 10 * Math.SQRT2;
 const HEIGHT_PER_VALUE = 0.4;
-const iso = (col: number, row: number, lift: number) =>
-  `${String((col - row) * HW)},${String((col + row) * HH - lift)}`;
+const MAX_LIFT = 100 * HEIGHT_PER_VALUE;
 
-function topFace(row: number, col: number, lift: number) {
-  return [iso(col, row, lift), iso(col + 1, row, lift), iso(col + 1, row + 1, lift), iso(col, row + 1, lift)].join(" ");
+/** 2D → 3D timeline, as one progress value p in [0, 1]: the camera turns and tilts, then the columns rise. */
+const RISE_MS = 1300;
+/** 3D → 2D replays the same timeline backwards, quicker: columns sink, then the camera turns back. */
+const FALL_MS = 850;
+const CAMERA_END = 0.55;
+const COLUMNS_START = 0.4;
+/** How much of the rise is spent sweeping from the back corner to the front one. */
+const WAVE = 0.4;
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const easeInOut = (n: number) => (n < 0.5 ? 4 * n * n * n : 1 - (-2 * n + 2) ** 3 / 2);
+const easeOut = (n: number) => 1 - (1 - n) ** 3;
+
+interface Camera {
+  readonly cos: number;
+  readonly sin: number;
+  /** Vertical squash of the ground plane: 1 looking straight down, 0.5 at the isometric tilt. */
+  readonly squash: number;
+  /** 0 flat, 1 fully isometric. */
+  readonly turn: number;
+  /** Global rise progress before the per-column wave delay. */
+  readonly rise: number;
+}
+
+function cameraAt(p: number): Camera {
+  const turn = easeInOut(clamp01(p / CAMERA_END));
+  const angle = (turn * Math.PI) / 4;
+  return {
+    cos: Math.cos(angle),
+    sin: Math.sin(angle),
+    squash: 1 - turn / 2,
+    turn,
+    rise: clamp01((p - COLUMNS_START) / (1 - COLUMNS_START)),
+  };
+}
+
+/** A column's height at this moment: back columns lead, the front corner arrives last. */
+function liftOf(cam: Camera, row: number, col: number, value: number): number {
+  if (cam.rise <= 0) {
+    return 0;
+  }
+  const delay = ((row + col) / (2 * (SIZE - 1))) * WAVE;
+  return value * HEIGHT_PER_VALUE * easeOut(clamp01((cam.rise - delay) / (1 - WAVE)));
+}
+
+const project = (cam: Camera, col: number, row: number, lift: number) => {
+  const x = (col * cam.cos - row * cam.sin) * UNIT;
+  const y = (col * cam.sin + row * cam.cos) * UNIT * cam.squash - lift;
+  return `${x.toFixed(2)},${y.toFixed(2)}`;
+};
+
+function topFace(cam: Camera, row: number, col: number, lift: number) {
+  return [
+    project(cam, col, row, lift),
+    project(cam, col + 1, row, lift),
+    project(cam, col + 1, row + 1, lift),
+    project(cam, col, row + 1, lift),
+  ].join(" ");
+}
+
+/** The ground's bounding box under this camera, plus headroom that grows with the tilt for the tallest column. */
+function viewBoxAt(cam: Camera): string {
+  const ground = [
+    [0, 0],
+    [SIZE, 0],
+    [0, SIZE],
+    [SIZE, SIZE],
+  ].map(([col = 0, row = 0]) => ({
+    x: (col * cam.cos - row * cam.sin) * UNIT,
+    y: (col * cam.sin + row * cam.cos) * UNIT * cam.squash,
+  }));
+  const pad = 4;
+  const left = Math.min(...ground.map(c => c.x)) - pad;
+  const right = Math.max(...ground.map(c => c.x)) + pad;
+  const top = Math.min(...ground.map(c => c.y)) - MAX_LIFT * cam.turn - pad;
+  const bottom = Math.max(...ground.map(c => c.y)) + pad;
+  return [left, top, right - left, bottom - top].map(n => n.toFixed(2)).join(" ");
+}
+
+/** Eases p toward the mode's end of the timeline on rAF; reverses mid-flight from wherever it is. */
+function useMorph(mode: Mode): number {
+  const target = mode === "3d" ? 1 : 0;
+  const [p, setP] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+    let last: number | null = null;
+    const tick = (now: number) => {
+      const dt = last === null ? 0 : now - last;
+      last = now;
+      const from = current.current;
+      const next = reduce
+        ? target
+        : target > from
+          ? Math.min(target, from + dt / RISE_MS)
+          : Math.max(target, from - dt / FALL_MS);
+      current.current = next;
+      setP(next);
+      if (next !== target) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [target]);
+  return p;
 }
 
 const CURSOR = {
@@ -162,85 +267,73 @@ type Outline = typeof CURSOR | typeof PICKED;
 
 const lit = (selected: Cell | null, row: number, col: number) => !selected || isAt(selected, row, col);
 
-function Flat({ state }: { readonly state: State }) {
-  const { selected } = state;
-  const outline = (cell: Cell, style: Outline) => (
-    <rect x={cell.col * CELL + 1.5} y={cell.row * CELL + 1.5} width={CELL - 3} height={CELL - 3} style={style} />
-  );
-  return (
-    <svg className={s["figure"]} viewBox={`0 0 ${String(SIZE * CELL)} ${String(SIZE * CELL)}`} aria-hidden="true">
-      {CELLS.map(({ row, col, value }) => (
-        <rect
-          key={`${String(row)}-${String(col)}`}
-          className={m["tile"]}
-          x={col * CELL}
-          y={row * CELL}
-          width={CELL}
-          height={CELL}
-          style={{ fill: faded(fill(value), lit(selected, row, col)), stroke: "var(--paper)", strokeWidth: 1 }}
-        />
-      ))}
-      {!isAt(selected, state.row, state.col) && outline(state, CURSOR)}
-      {selected && outline(selected, PICKED)}
-    </svg>
-  );
-}
-
 function Prism({
+  cam,
   row,
   col,
   value,
   on,
 }: {
+  readonly cam: Camera;
   readonly row: number;
   readonly col: number;
   readonly value: number;
   readonly on: boolean;
 }) {
-  const lift = value * HEIGHT_PER_VALUE;
+  const lift = liftOf(cam, row, col, value);
+  const edge = { stroke: "var(--paper)", strokeWidth: 0.7 - 0.2 * cam.turn };
+  const top = <polygon points={topFace(cam, row, col, lift)} style={{ ...edge, fill: faded(fill(value), on) }} />;
+  if (lift < 0.05) {
+    return top;
+  }
   const right = [
-    iso(col + 1, row, lift),
-    iso(col + 1, row + 1, lift),
-    iso(col + 1, row + 1, 0),
-    iso(col + 1, row, 0),
+    project(cam, col + 1, row, lift),
+    project(cam, col + 1, row + 1, lift),
+    project(cam, col + 1, row + 1, 0),
+    project(cam, col + 1, row, 0),
   ].join(" ");
   const front = [
-    iso(col, row + 1, lift),
-    iso(col + 1, row + 1, lift),
-    iso(col + 1, row + 1, 0),
-    iso(col, row + 1, 0),
+    project(cam, col, row + 1, lift),
+    project(cam, col + 1, row + 1, lift),
+    project(cam, col + 1, row + 1, 0),
+    project(cam, col, row + 1, 0),
   ].join(" ");
-  const edge = { stroke: "var(--paper)", strokeWidth: 0.5 };
   return (
     <>
       <polygon points={right} style={{ ...edge, fill: faded(shade(value, 30), on) }} />
       <polygon points={front} style={{ ...edge, fill: faded(shade(value, 15), on) }} />
-      <polygon points={topFace(row, col, lift)} style={{ ...edge, fill: faded(fill(value), on) }} />
+      {top}
     </>
   );
 }
 
-/** Drawn back to front; a selected column is drawn again on top so nearer columns never hide it. */
-function Extruded({ state }: { readonly state: State }) {
+/** Back to front, so it stays correct at every camera angle between flat and isometric. */
+const ORDERED = [...CELLS].sort((a, b) => a.row + a.col - (b.row + b.col));
+
+/**
+ * One scene for both views: 2D is the same projection looking straight down with no height, so switching modes
+ * turns and tilts the camera, then raises the columns in a wave from the back corner. A selected column is drawn
+ * again on top so nearer columns never hide it.
+ */
+function MorphMap({ state }: { readonly state: State }) {
   const { selected } = state;
-  const ordered = [...CELLS].sort((a, b) => a.row + a.col - (b.row + b.col));
+  const cam = cameraAt(useMorph(state.mode));
   const outline = (cell: Cell, style: Outline) => (
-    <polygon points={topFace(cell.row, cell.col, districtValue(cell.row, cell.col) * HEIGHT_PER_VALUE)} style={style} />
+    <polygon
+      points={topFace(cam, cell.row, cell.col, liftOf(cam, cell.row, cell.col, districtValue(cell.row, cell.col)))}
+      style={style}
+    />
   );
   return (
-    <svg
-      className={s["figure"]}
-      viewBox={`${String(-SIZE * HW - 4)} ${String(-100 * HEIGHT_PER_VALUE - 4)} ${String(SIZE * HW * 2 + 8)} ${String(SIZE * HH * 2 + 100 * HEIGHT_PER_VALUE + 8)}`}
-      aria-hidden="true"
-    >
-      {ordered.map(({ row, col, value }) => (
+    <svg className={s["figure"]} viewBox={viewBoxAt(cam)} aria-hidden="true">
+      {ORDERED.map(({ row, col, value }) => (
         <g key={`${String(row)}-${String(col)}`} className={m["tile"]}>
-          <Prism row={row} col={col} value={value} on={lit(selected, row, col)} />
+          <Prism cam={cam} row={row} col={col} value={value} on={lit(selected, row, col)} />
         </g>
       ))}
       {selected && (
         <g style={{ pointerEvents: "none" }}>
-          <Prism row={selected.row} col={selected.col} value={districtValue(selected.row, selected.col)} on />
+          <Prism cam={cam} row={selected.row} col={selected.col} value={districtValue(selected.row, selected.col)} on />
         </g>
       )}
       {!isAt(selected, state.row, state.col) && outline(state, CURSOR)}
@@ -407,7 +500,8 @@ function Histogram({ selected }: { readonly selected: Cell | null }) {
 const CENTRE: Cell = { row: 7, col: 7 };
 const STEP_MS = 120;
 const HIGH_HOLD_MS = 1800;
-const MODE_HOLD_MS = 2000;
+/** Covers the 1.3s camera turn and column rise, then a beat to read the 3D view. */
+const MODE_HOLD_MS = 2600;
 const LOW_HOLD_MS = 1800;
 /** Districts ranked by value, so the flow can pick a clear high and a clear low one at random. */
 const RANKED = [...CELLS].sort((a, b) => b.value - a.value);
@@ -481,7 +575,7 @@ export function DataMap() {
     <div className={m["wrap"]} ref={ref}>
       <div className={m["layout"]}>
         <div className={`${s["map"] ?? ""} ${m["map"] ?? ""}`}>
-          {state.mode === "2d" ? <Flat state={state} /> : <Extruded state={state} />}
+          <MorphMap state={state} />
         </div>
         <div className={m["side"]}>
           {controls}
