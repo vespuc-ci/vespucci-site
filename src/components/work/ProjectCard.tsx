@@ -13,7 +13,7 @@ interface Props {
 
 /**
  * Full-bleed showcase card. Closed: the cover art with the project's name, headline and two
- * actions. "Try the demo" slides a dark drawer in from the left over the art's sketch half (the
+ * actions. "Try the demo" slides a drawer in from the left over the art's sketch half (the
  * whole card on narrow screens). The drawer holds only the demo, its tabs and a link to the case
  * study; the finished watercolour half stays visible beside it. Remount with a new key to reset.
  */
@@ -86,6 +86,16 @@ export default function ProjectCard({ project, index }: Props) {
       className={s["card"]}
       data-open={open ? "" : undefined}
       style={{ "--cover-paper": cover.paper, "--cover-ink": cover.ink } as CSSProperties}
+      // Point the art's hover zoom at the cursor. Written straight to the style so moves skip React.
+      onPointerMove={event => {
+        if (open || event.pointerType !== "mouse") {
+          return;
+        }
+        const box = event.currentTarget.getBoundingClientRect();
+        const style = event.currentTarget.style;
+        style.setProperty("--zoom-x", `${String(((event.clientX - box.left) / box.width) * 100)}%`);
+        style.setProperty("--zoom-y", `${String(((event.clientY - box.top) / box.height) * 100)}%`);
+      }}
     >
       <img className={s["art"]} src={cover.src} alt="" width={1600} height={1000} decoding="async" loading="lazy" />
       <div className={s["caption"]} inert={open}>
@@ -109,7 +119,10 @@ export default function ProjectCard({ project, index }: Props) {
                 toggle(true);
               }}
             >
-              Try the demo&nbsp;→
+              Try the demo&nbsp;
+              <span className={s["arrow"]} aria-hidden="true">
+                →
+              </span>
             </button>
           )}
           <a className={`label ${s["study"] ?? ""}`} href={caseStudy} aria-describedby={id("cover-title")}>
