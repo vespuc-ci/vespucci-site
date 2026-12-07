@@ -1,7 +1,11 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
 import { chipText, MiniShop } from "./MiniShop";
-import type { ShopCall } from "./MiniShop";
+import type { ShopCall, ShopPage } from "./MiniShop";
 import k from "./sdk.module.css";
 
 export const BATCH_SIZE = 5;
@@ -17,6 +21,16 @@ const GLOW_MS = 1000;
 const RECEIVING_MS = 900;
 /** Deterministic vertical offsets, one per grain in a batch. */
 const JITTER = [-6, 3, -2, 6, -4] as const;
+
+/** A full batch leaves the moment its fifth event lands: the grain flight plus the stagger. */
+const FLIGHT_MS = GRAIN_MS + GRAIN_STAGGER_MS * (BATCH_SIZE - 1) + 150;
+/**
+ * The five shop events must stay inside the batch window, so the cursor shops quickly: a longer first glide,
+ * then ~380ms per step including the click.
+ */
+const FIRST_MOVE_MS = 600;
+const MOVE_MS = 220;
+const STEP_MS = 20;
 
 export interface Chip {
   readonly id: number;
@@ -43,7 +57,8 @@ export interface State {
 
 export type Action =
   | { readonly type: "track"; readonly call: ShopCall }
-  | { readonly type: "attempt"; readonly schedule: number };
+  | { readonly type: "attempt"; readonly schedule: number }
+  | { readonly type: "reset" };
 
 export const initialState: State = {
   queue: [],
@@ -92,18 +107,28 @@ export function reducer(state: State, action: Action): State {
       };
       return rest.length > 0 ? scheduleAttempt(next, DRAIN_MS) : { ...next, nextAttemptMs: null };
     }
+    case "reset": {
+      return { ...initialState, nextId: state.nextId, schedule: state.schedule + 1 };
+    }
   }
 }
 
+interface Shop {
+  readonly page: ShopPage;
+  readonly cart: number;
+  readonly ordered: boolean;
+}
+
+const OPENING: Shop = { page: "home", cart: 0, ordered: false };
+
 export function Delivery() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [ready, setReady] = useState(false);
+  const [shop, setShop] = useState<Shop>(OPENING);
   const [glowing, setGlowing] = useState(false);
   const [receiving, setReceiving] = useState(false);
   /** The server count, synced when a batch lands rather than when it is queued. */
   const [shown, setShown] = useState(0);
 
-  const deliveryRef = useRef<HTMLDivElement>(null);
   const pipeRef = useRef<HTMLSpanElement>(null);
   const serverRef = useRef<HTMLDivElement>(null);
   const grainsRef = useRef<HTMLDivElement>(null);
@@ -114,10 +139,78 @@ export function Delivery() {
   const lastBatchRef = useRef<number | null>(null);
   const deliveredRef = useRef(state.delivered);
   deliveredRef.current = state.delivered;
+  const { layerRef, cursor } = useGhostCursor();
 
-  useEffect(() => {
-    setReady(true);
+  /** Drops every grain, flight and timer a previous (possibly cancelled) run left behind. */
+  const clearRun = useCallback(() => {
+    for (const timer of timersRef.current) {
+      window.clearTimeout(timer);
+    }
+    timersRef.current = [];
+    for (const animation of animationsRef.current) {
+      animation.cancel();
+    }
+    animationsRef.current = [];
+    grainsRef.current?.replaceChildren();
+    if (receivingTimerRef.current !== null) {
+      window.clearTimeout(receivingTimerRef.current);
+      receivingTimerRef.current = null;
+    }
   }, []);
+
+  const flow: Flow = async run => {
+    cursor.reset();
+    clearRun();
+    dispatch({ type: "reset" });
+    setGlowing(false);
+    setReceiving(false);
+    setShown(0);
+    setShop(OPENING);
+    await run.wait(run.reduce ? 0 : 260);
+
+    const hit = async (selector: string, ms = MOVE_MS) => {
+      await cursor.moveTo(run, ref.current?.querySelector(selector), { x: 0, y: 0 }, run.reduce ? 0 : ms);
+      await cursor.click(run);
+    };
+    const track = async (call: ShopCall) => {
+      dispatch({ type: "track", call });
+      await run.wait(run.reduce ? 0 : STEP_MS);
+    };
+
+    await hit('[data-shop="view"]', FIRST_MOVE_MS);
+    setShop({ page: "product", cart: 0, ordered: false });
+    await track({ kind: "page", path: "/product" });
+
+    await hit('[data-shop="add"]');
+    setShop({ page: "product", cart: 1, ordered: false });
+    await track({ kind: "track", name: "add_to_cart" });
+
+    await hit('[data-shop="add"]');
+    setShop({ page: "product", cart: 2, ordered: false });
+    await track({ kind: "track", name: "add_to_cart" });
+
+    await hit('[data-shop="cart"]');
+    setShop({ page: "cart", cart: 2, ordered: false });
+    await track({ kind: "page", path: "/cart" });
+
+    await hit('[data-shop="checkout"]');
+    setShop({ page: "cart", cart: 0, ordered: true });
+    await track({ kind: "track", name: "checkout" });
+    /* Fifth event: the batch is full, so it leaves at once instead of waiting out the window. */
+    await run.wait(run.reduce ? 300 : FLIGHT_MS);
+
+    await hit('[data-shop="home"]');
+    setShop({ page: "home", cart: 0, ordered: true });
+    await track({ kind: "page", path: "/" });
+    /* Sixth event: alone in the queue, so it waits the whole window before leaving. */
+    await run.wait(BATCH_WINDOW_MS);
+    await run.wait(run.reduce ? 200 : GRAIN_MS + 300);
+    cursor.hide();
+  };
+
+  const { ref, ready, replay } = useAutoplay<HTMLDivElement>(flow);
+
+  useEffect(() => () => clearRun(), [clearRun]);
 
   useEffect(() => {
     if (state.nextAttemptMs === null) {
@@ -131,21 +224,6 @@ export function Delivery() {
       window.clearTimeout(timer);
     };
   }, [state.nextAttemptMs, state.schedule]);
-
-  useEffect(
-    () => () => {
-      timersRef.current.forEach(timer => {
-        window.clearTimeout(timer);
-      });
-      animationsRef.current.forEach(animation => {
-        animation.cancel();
-      });
-      timersRef.current = [];
-      animationsRef.current = [];
-      grainsRef.current?.replaceChildren();
-    },
-    []
-  );
 
   useEffect(() => {
     const batch = state.batch;
@@ -182,7 +260,7 @@ export function Delivery() {
       return;
     }
 
-    const host = deliveryRef.current;
+    const host = ref.current;
     const layer = grainsRef.current;
     const pipe = pipeRef.current;
     const server = serverRef.current;
@@ -233,7 +311,7 @@ export function Delivery() {
 
     const land = window.setTimeout(startReceiving, GRAIN_MS + GRAIN_STAGGER_MS * (count - 1));
     timersRef.current.push(land);
-  }, [state.batch]);
+  }, [state.batch, ref]);
 
   const { queue, batch } = state;
   const shownQueue = queue.slice(0, QUEUE_DOTS);
@@ -242,21 +320,20 @@ export function Delivery() {
   return (
     <Demo
       stage={
-        <div className={k["delivery"]} ref={deliveryRef}>
+        <div className={k["delivery"]} ref={ref}>
+          <div className={k["top"]}>
+            <Cta ready={ready} onClick={replay} icon="🛒">
+              Shop again
+            </Cta>
+          </div>
           <div className={k["stage"]}>
             <div className={k["site"]}>
-              <MiniShop
-                state={!ready ? "inert" : "live"}
-                pulse={state.tracked === 0}
-                onCall={call => {
-                  dispatch({ type: "track", call });
-                }}
-              />
+              <MiniShop page={shop.page} cart={shop.cart} ordered={shop.ordered} />
               <div className={k["queue"]}>
                 <h4>Queue · {queue.length}</h4>
                 <div className={k["queueDots"]} ref={dotsRef} aria-hidden="true">
                   {shownQueue.map(chip => (
-                    <span key={chip.id} className={k["grainDot"]} title={chip.text} />
+                    <span key={chip.id} className={k["grainDot"]} />
                   ))}
                   {overflow > 0 && <span className={k["queueMore"]}>+{overflow}</span>}
                 </div>
@@ -300,6 +377,7 @@ export function Delivery() {
             </div>
           </div>
           <div className={k["grains"]} ref={grainsRef} aria-hidden="true" />
+          <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
           <p className={k["sr"]} aria-live="polite">
             {receiving && batch
               ? `Batch of ${String(batch.chips.length)} events sent to server. ${String(shown)} delivered.`

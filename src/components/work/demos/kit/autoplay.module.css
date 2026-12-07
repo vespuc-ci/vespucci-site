@@ -1,0 +1,146 @@
+/*
+ * Autoplay kit: the CTA every demo shares and the ghost pointer flows use to click through a UI.
+ * Theme tokens only, so light (indigo primary) and dark (lime primary) both work.
+ */
+
+/* ── CTA: solid pill, pulsing halo, tilted "Click me" sticker ── */
+.cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 1.05rem 0.5rem 0.85rem;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--paper);
+  font:
+    700 0.82rem/1.2 ui-monospace,
+    monospace;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+}
+.cta:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 82%, var(--ink));
+  background: color-mix(in srgb, var(--primary) 82%, var(--ink));
+}
+.cta:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.cta:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.icon {
+  font-size: 0.9em;
+  line-height: 1;
+}
+.sticker {
+  position: absolute;
+  top: -0.7rem;
+  right: -0.55rem;
+  padding: 0.12rem 0.38rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    700 0.56rem/1.2 ui-monospace,
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(9deg);
+  box-shadow: 1px 1px 0 var(--ink);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cta:not(:disabled) {
+    animation: halo 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cta:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .cta:not(:disabled) .sticker {
+    animation: wiggle 3.6s ease-in-out infinite;
+  }
+}
+@keyframes halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 11px color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+@keyframes wiggle {
+  0%,
+  82%,
+  100% {
+    transform: rotate(9deg);
+  }
+  86% {
+    transform: rotate(-4deg) scale(1.08);
+  }
+  90% {
+    transform: rotate(13deg) scale(1.08);
+  }
+  94% {
+    transform: rotate(5deg);
+  }
+}
+
+/* ── Ghost pointer ── */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.pointer[data-shown] {
+  opacity: 1;
+}
+.pointer svg {
+  display: block;
+  width: 18px;
+  height: 22px;
+  /* The arrow's tip sits on the point; a little lift keeps it off busy content. */
+  filter: drop-shadow(0 1px 1.5px color-mix(in srgb, var(--ink) 35%, transparent));
+  transform-origin: 1px 1px;
+  transition: transform 0.12s ease;
+}
+.pointer path {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.pointer[data-down] svg {
+  transform: scale(0.84);
+}
+.ripple {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  opacity: 0;
+}

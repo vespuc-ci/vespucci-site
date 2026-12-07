@@ -1,6 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, useState } from "react";
 import type { CSSProperties } from "react";
+import { Cta } from "./kit/Cta";
 import { Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
 import {
   HISTORY_LENGTH,
   HISTORY_MAX,
@@ -9,10 +12,11 @@ import {
   MIX_KEYS,
   PIN_LIFE_MS,
   REFRESH_MS,
+  SLOW_REPLY_MS,
   createReadout,
   synthesize,
 } from "./readout";
-import type { Clock, Loader, Pin, Reading } from "./readout";
+import type { Clock, Dropped, Loader, Pin, Reading } from "./readout";
 import s from "./ScopedReadout.module.css";
 
 const browserClock: Clock = {
@@ -40,6 +44,8 @@ const BAR_W = 14;
 const GAP = 6;
 const CHART_H = 56;
 const CHART_W = HISTORY_LENGTH * BAR_W + (HISTORY_LENGTH - 1) * GAP;
+/** How long the "ignored" stamp stays up. */
+const STAMP_MS = 1600;
 /** r such that the circumference is 100, so dash lengths read as percent. */
 const R = 100 / (2 * Math.PI);
 const SHADE = ["o1", "o2", "o3", "o4", "o5", "o6", "o7"] as const;
@@ -51,7 +57,7 @@ function statusText(hidden: boolean, ready: boolean): string {
   return hidden ? "Paused · tab hidden" : `Live · updates every ${String(REFRESH_MS / 1000)} s`;
 }
 
-function Sessions({ reading }: { readonly reading: Reading }) {
+function Sessions({ reading, dropped }: { readonly reading: Reading; readonly dropped: Dropped | null }) {
   const { history } = reading;
   const first = reading.tick - HISTORY_LENGTH + 1;
   return (
@@ -59,6 +65,9 @@ function Sessions({ reading }: { readonly reading: Reading }) {
       <div className={s["wh"]}>
         <h4 className={s["caps"]}>Active sessions</h4>
       </div>
+      <span className={s["late"]} data-shown={dropped === null ? undefined : ""} aria-hidden="true">
+        Late reply · ignored
+      </span>
       <div className={`${s["data"] ?? ""} ${s["sessions"] ?? ""}`}>
         <p className={s["big"]}>{numbers.format(reading.sessions)}</p>
         <figure className={s["hist"]}>
@@ -198,7 +207,6 @@ export function ScopedReadout() {
     })
   );
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -207,29 +215,45 @@ export function ScopedReadout() {
     sync();
     document.addEventListener("visibilitychange", sync);
     store.start();
-    setReady(true);
     return () => {
       document.removeEventListener("visibilitychange", sync);
       store.stop();
     };
   }, [store]);
 
+  /** One slow reply per run: the feed keeps landing newer readings, so this one is dropped and stamped. */
+  const flow: Flow = async run => {
+    store.clearDropped();
+    await run.until(store.probeSlow(run.reduce ? 700 : SLOW_REPLY_MS));
+    await run.wait(run.reduce ? 500 : STAMP_MS);
+    store.clearDropped();
+  };
+  const { ref, ready, replay } = useAutoplay(flow);
+
   const { reading } = state;
 
   const stage = (
     <div
+      ref={ref}
       className={s["stage"]}
       data-status={!ready ? "snapshot" : state.hidden ? "hidden" : "live"}
       style={{ "--life": `${String(PIN_LIFE_MS)}ms` } as CSSProperties}
     >
       <div key={reading.tick} className={s["countdown"]} aria-hidden="true" />
+      <div className={s["action"]}>
+        <Cta ready={ready} onClick={replay} icon="🐢">
+          Send slow reply
+        </Cta>
+      </div>
       <div className={s["widgets"]}>
-        <Sessions reading={reading} />
+        <Sessions reading={reading} dropped={state.dropped} />
         <EventMix reading={reading} />
         <CityMap pins={state.pins} />
       </div>
       <p className={s["sr"]} aria-live="polite">
-        {statusText(state.hidden, ready)}
+        {state.dropped === null
+          ? statusText(state.hidden, ready)
+          : `A late reply was ignored. ${statusText(state.hidden, ready)}`}
       </p>
     </div>
   );

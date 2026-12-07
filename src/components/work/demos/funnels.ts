@@ -5,7 +5,7 @@
 export const STEPS = ["Signed up", "Verified email", "First event", "Invited a teammate"] as const;
 
 export const LATENCY_MS = 450;
-export const SIMULATED_USERS = 500;
+export const SIMULATED_USERS = 300;
 /** "Signed up" plus at least one more step. */
 export const MIN_STEPS = 2;
 

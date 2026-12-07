@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BY_DISTRICT, BY_MONTH, BY_USE, DISTRICTS, LAND_USE, MONTHS, TOTAL_HA, percentages } from "./pipeline";
-import { buttonClass } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
 import s from "./Dashboard.module.css";
 
 /** A user-built dashboard: widgets from a catalog on a snapping grid of 4 rows, 6 columns wide (4 or 3 when narrow). */
@@ -21,6 +24,13 @@ const MAX_W = 6;
 const ROWS = 4;
 const MAX_H = ROWS;
 const REFLOW_MS = 250;
+/** Grid steps a resize drag tries, in order: taller, then wider, twice over. */
+const GROWTH = [
+  [0, 1],
+  [1, 0],
+  [0, 1],
+  [1, 0],
+] as const;
 const EASE = "cubic-bezier(.22, 1, .36, 1)";
 const fmt = new Intl.NumberFormat("en-US");
 
@@ -41,8 +51,6 @@ const INITIAL: ReadonlyArray<Widget> = [
   { kind: "donut", w: 1, h: 1, collapsed: false },
   { kind: "line", w: 4, h: 1, collapsed: false },
 ];
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** The cells a widget takes at a column count: wide widgets clamp to the row, a collapsed one takes one cell. */
 const footprint = (widget: Widget, cols: number) =>
@@ -407,19 +415,21 @@ const SUMMARY: Record<Kind, string> = {
 
 /* ───────────── The board ───────────── */
 
-interface Drag {
-  readonly kind: Kind;
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  readonly cols: number;
-  readonly colStep: number;
-  readonly rowStep: number;
+/** The size a tile opens back into: its own size, or the largest smaller one that still fits. */
+function expandSize(list: ReadonlyArray<Widget>, kind: Kind, cols: number) {
+  const widget = list.find(item => item.kind === kind) ?? { kind, w: 1, h: 1, collapsed: true };
+  const full = footprint({ ...widget, collapsed: false }, cols);
+  const sizes: Array<{ w: number; h: number }> = [];
+  for (let w = full.w; w >= 1; w--) {
+    for (let h = full.h; h >= 1; h--) {
+      sizes.push({ w, h });
+    }
+  }
+  sizes.sort((a, b) => b.w * b.h - a.w * a.h || b.w - a.w);
+  return sizes.find(size => fits(replace(list, kind, { ...size, collapsed: false }), cols)) ?? { w: 1, h: 1 };
 }
 
 export function Dashboard() {
-  const [ready, setReady] = useState(false);
   const [widgets, setWidgets] = useState<ReadonlyArray<Widget>>(INITIAL);
   const [menuOpen, setMenuOpen] = useState(false);
   const [entering, setEntering] = useState<Kind | null>(null);
@@ -430,16 +440,13 @@ export function Dashboard() {
   const root = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLUListElement>(null);
-  const menuWrap = useRef<HTMLDivElement>(null);
   const cells = useRef(new Map<Kind, HTMLLIElement>());
   const positions = useRef(new Map<Kind, { x: number; y: number }>());
   const flips = useRef(new Map<Kind, Animation>());
-  const drag = useRef<Drag | null>(null);
-  const focusNext = useRef<string | null>(null);
-
-  useEffect(() => {
-    setReady(true);
-  }, []);
+  /** What the flow reads between awaits: state from a render it has already started. */
+  const live = useRef<{ widgets: ReadonlyArray<Widget>; cols: number }>({ widgets: INITIAL, cols: MAX_W });
+  live.current = { widgets, cols };
+  const { layerRef, cursor } = useGhostCursor();
 
   /* Track the column count from the board's width, with the same breakpoints as the container queries (40rem, 28rem). */
   useEffect(() => {
@@ -503,36 +510,6 @@ export function Dashboard() {
     positions.current = next;
   }, [widgets]);
 
-  /* Move focus to whatever replaced the control that was just used (a collapsed tile, a restored widget…). */
-  useEffect(() => {
-    const target = focusNext.current;
-    if (target === null) {
-      return;
-    }
-    focusNext.current = null;
-    root.current?.querySelector<HTMLElement>(`[data-focus="${target}"]`)?.focus();
-  }, [widgets, menuOpen]);
-
-  /* Close the catalog on an outside click. */
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-    const onDown = (event: globalThis.PointerEvent) => {
-      if (!(event.target instanceof Node) || !menuWrap.current?.contains(event.target)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-    };
-  }, [menuOpen]);
-
-  const update = (kind: Kind, change: (widget: Widget) => Widget) => {
-    setWidgets(list => list.map(widget => (widget.kind === kind ? change(widget) : widget)));
-  };
-
   const candidate = (kind: Kind): Widget | null => {
     const item = CATALOG.find(entry => entry.kind === kind);
     return item ? { kind, w: item.w, h: item.h, collapsed: false } : null;
@@ -542,221 +519,185 @@ export function Dashboard() {
     return widget !== null && fits([...widgets, widget], cols);
   };
 
-  const add = (kind: Kind) => {
-    const item = CATALOG.find(entry => entry.kind === kind);
-    const widget = candidate(kind);
-    if (!item || !widget) {
-      return;
-    }
-    if (!fits([...widgets, widget], cols)) {
-      setAnnouncement(`No room for ${item.name}`);
-      return;
-    }
-    setWidgets([...widgets, widget]);
-    setEntering(kind);
-    setMenuOpen(false);
-    setAnnouncement(`${item.name} added`);
-    focusNext.current = "add";
-  };
-
-  const remove = (kind: Kind) => {
-    setWidgets(list => list.filter(widget => widget.kind !== kind));
-    setAnnouncement(`${nameOf(kind)} removed`);
-    focusNext.current = "add";
-  };
-
-  const setCollapsed = (kind: Kind, collapsed: boolean) => {
-    focusNext.current = collapsed ? `tile-${kind}` : `collapse-${kind}`;
-    if (collapsed) {
-      update(kind, widget => ({ ...widget, collapsed }));
-      setAnnouncement(`${nameOf(kind)} collapsed`);
-      return;
-    }
-    /* Expanding restores the old size, or the largest smaller one that still fits (1 × 1 always does: it is the tile's cell). */
-    const widget = widgets.find(item => item.kind === kind);
-    if (!widget) {
-      return;
-    }
-    const full = footprint({ ...widget, collapsed: false }, cols);
-    const sizes: Array<{ w: number; h: number }> = [];
-    for (let w = full.w; w >= 1; w--) {
-      for (let h = full.h; h >= 1; h--) {
-        sizes.push({ w, h });
-      }
-    }
-    sizes.sort((a, b) => b.w * b.h - a.w * a.h || b.w - a.w);
-    const size = sizes.find(option => fits(replace(widgets, kind, { ...option, collapsed: false }), cols)) ?? {
-      w: 1,
-      h: 1,
-    };
-    setWidgets(replace(widgets, kind, { ...size, collapsed: false }));
-    const capped = size.w !== full.w || size.h !== full.h;
-    setAnnouncement(`${nameOf(kind)} expanded${capped ? `, ${String(size.w)} × ${String(size.h)} to fit` : ""}`);
-  };
-
-  /** Columns currently rendered (4, or 2 in a narrow container), and the pitch of one grid step. */
+  /** Columns currently rendered, and the pitch of one grid step. */
   const metrics = () => {
     const el = grid.current;
     if (!el) {
       return { cols: MAX_W, colStep: 1, rowStep: 1 };
     }
     const style = getComputedStyle(el);
-    const cols = style.gridTemplateColumns.split(" ").length;
+    const columns = style.gridTemplateColumns.split(" ").length;
     const gap = Number.parseFloat(style.columnGap) || 0;
-    const colStep = (el.clientWidth - gap * (cols - 1)) / cols + gap;
+    const colStep = (el.clientWidth - gap * (columns - 1)) / columns + gap;
     const rowStep = (Number.parseFloat(style.gridTemplateRows) || colStep) + (Number.parseFloat(style.rowGap) || 0);
-    return { cols, colStep, rowStep };
+    return { cols: columns, colStep, rowStep };
   };
 
-  /** Apply the first size that keeps the layout within the 4 rows; false when none does. */
-  const resize = (kind: Kind, options: ReadonlyArray<readonly [number, number]>) => {
-    const widget = widgets.find(item => item.kind === kind);
-    if (!widget) {
-      return false;
-    }
-    const size = options.find(([w, h]) => fits(replace(widgets, kind, { w, h }), cols));
-    if (!size) {
-      return false;
-    }
-    const [w, h] = size;
-    if (widget.w !== w || widget.h !== h) {
-      setWidgets(replace(widgets, kind, { w, h }));
-    }
-    return true;
-  };
-
-  const onHandleDown = (event: PointerEvent<HTMLButtonElement>, widget: Widget) => {
-    if (!ready || event.button !== 0) {
-      return;
-    }
-    const { cols, colStep, rowStep } = metrics();
-    drag.current = {
-      kind: widget.kind,
-      x: event.clientX,
-      y: event.clientY,
-      w: Math.min(widget.w, cols),
-      h: widget.h,
-      cols,
-      colStep,
-      rowStep,
+  /** A widget arrives, is dragged bigger by its corner, another folds to a tile, and the tile opens again. */
+  const flow: Flow = async run => {
+    const settle = (ms: number) => run.wait(run.reduce ? 40 : ms);
+    const find = <T extends Element>(selector: string) => root.current?.querySelector<T>(selector) ?? null;
+    const list = () => live.current.widgets;
+    const colsNow = () => live.current.cols;
+    const openWith = () => new Set(list().map(widget => widget.kind));
+    const fitsAt = (kind: Kind, at: number) => {
+      const item = CATALOG.find(entry => entry.kind === kind);
+      return item !== undefined && fits([...list(), { kind, w: item.w, h: item.h, collapsed: false }], at);
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setResizing(widget.kind);
-    event.preventDefault();
-  };
+    const addable = () => CATALOG.find(item => !openWith().has(item.kind) && fitsAt(item.kind, colsNow())) ?? null;
+    const open = (skip?: Kind) => [...list()].filter(widget => !widget.collapsed && widget.kind !== skip);
+    const biggest = (skip?: Kind) =>
+      open(skip).sort((a, b) => {
+        const fa = footprint(a, colsNow());
+        const fb = footprint(b, colsNow());
+        return fb.w * fb.h - fa.w * fa.h;
+      })[0] ?? null;
+    const widest = (skip?: Kind) =>
+      open(skip).sort((a, b) => footprint(b, colsNow()).w - footprint(a, colsNow()).w)[0] ?? null;
 
-  const onHandleMove = (event: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d) {
-      return;
-    }
-    const widget = widgets.find(item => item.kind === d.kind);
-    if (!widget) {
-      return;
-    }
-    const w = clamp(d.w + Math.round((event.clientX - d.x) / d.colStep), 1, d.cols);
-    const h = clamp(d.h + Math.round((event.clientY - d.y) / d.rowStep), 1, MAX_H);
-    const now = footprint(widget, d.cols);
-    /* Out of room: keep whichever axis still fits. */
-    resize(d.kind, [
-      [w, h],
-      [w, now.h],
-      [now.w, h],
-    ]);
-  };
-
-  const onHandleUp = () => {
-    const d = drag.current;
-    if (!d) {
-      return;
-    }
-    drag.current = null;
-    setResizing(null);
-    const widget = widgets.find(item => item.kind === d.kind);
-    if (widget) {
-      setAnnouncement(`${nameOf(d.kind)} resized to ${String(Math.min(widget.w, d.cols))} × ${String(widget.h)}`);
-    }
-  };
-
-  const onHandleKey = (event: KeyboardEvent<HTMLButtonElement>, widget: Widget) => {
-    const moves: Partial<Record<string, readonly [number, number]>> = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
+    const collapse = async (kind: Kind) => {
+      const tool = find<HTMLElement>(`[data-tool="${kind}"]`);
+      if (!tool) {
+        return;
+      }
+      await cursor.moveTo(run, tool);
+      await cursor.click(run);
+      setWidgets(current => current.map(widget => (widget.kind === kind ? { ...widget, collapsed: true } : widget)));
+      await settle(REFLOW_MS + 90);
     };
-    const move = moves[event.key];
-    if (!move) {
-      return;
-    }
-    event.preventDefault();
-    const now = footprint(widget, cols);
-    const w = clamp(now.w + move[0], 1, cols);
-    const h = clamp(now.h + move[1], 1, MAX_H);
-    if (w === now.w && h === now.h) {
-      return;
-    }
-    if (resize(widget.kind, [[w, h]])) {
-      setAnnouncement(`${nameOf(widget.kind)} resized to ${String(w)} × ${String(h)}`);
-    } else {
-      setAnnouncement(`No room: ${nameOf(widget.kind)} stays ${String(now.w)} × ${String(now.h)}`);
-    }
-  };
 
-  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Escape") {
-      return;
-    }
+    const expand = async (kind: Kind) => {
+      const tile = find<HTMLElement>(`[data-tile="${kind}"]`);
+      if (!tile) {
+        return;
+      }
+      await cursor.moveTo(run, tile);
+      await cursor.click(run);
+      setWidgets(current => replace(current, kind, { ...expandSize(current, kind, colsNow()), collapsed: false }));
+      await settle(REFLOW_MS + 90);
+    };
+
+    setWidgets(INITIAL);
     setMenuOpen(false);
-    focusNext.current = "add";
+    setEntering(null);
+    setResizing(null);
+    setAnnouncement("");
+    cursor.reset();
+    await settle(320);
+
+    /* Three columns leave the board exactly full: fold the biggest widget away to make a slot. */
+    if (addable() === null) {
+      const folded = biggest();
+      if (folded) {
+        await collapse(folded.kind);
+      }
+    }
+
+    setMenuOpen(true);
+    await settle(220);
+
+    const add = addable();
+    if (add === null) {
+      cursor.hide();
+      return;
+    }
+    const option = find<HTMLElement>(`[data-option="${add.kind}"]`);
+    if (option) {
+      await cursor.moveTo(run, option);
+      await cursor.click(run);
+    }
+    setWidgets([...list(), { kind: add.kind, w: add.w, h: add.h, collapsed: false }]);
+    setEntering(add.kind);
+    setMenuOpen(false);
+    await settle(360);
+
+    /* Drag a corner by one grid step at a time: the widest strip that can grow, else the widget just added. */
+    const canGrow = (kind: Kind) => {
+      const widget = list().find(item => item.kind === kind);
+      if (!widget || widget.collapsed) {
+        return false;
+      }
+      const now = footprint(widget, colsNow());
+      return GROWTH.some(([dw, dh]) => {
+        const w = Math.min(now.w + dw, colsNow());
+        const h = Math.min(now.h + dh, MAX_H);
+        return (w !== now.w || h !== now.h) && fits(replace(list(), kind, { w, h }), colsNow());
+      });
+    };
+    const dragged = [widest()?.kind ?? null, add.kind].find(kind => kind !== null && canGrow(kind)) ?? null;
+    const handle = dragged === null ? null : find<HTMLElement>(`[data-handle="${dragged}"]`);
+    if (dragged !== null && handle) {
+      const { colStep, rowStep } = metrics();
+      await cursor.moveTo(run, handle);
+      cursor.press(true);
+      setResizing(dragged);
+      await settle(160);
+      for (const [dw, dh] of GROWTH) {
+        const widget = list().find(item => item.kind === dragged);
+        if (!widget) {
+          break;
+        }
+        const now = footprint(widget, colsNow());
+        const w = Math.min(now.w + dw, colsNow());
+        const h = Math.min(now.h + dh, MAX_H);
+        if ((w === now.w && h === now.h) || !fits(replace(list(), dragged, { w, h }), colsNow())) {
+          continue;
+        }
+        await cursor.moveBy(run, dw * colStep, dh * rowStep, run.reduce ? 0 : 260);
+        setWidgets(replace(list(), dragged, { w, h }));
+        await settle(90);
+      }
+      cursor.press(false);
+      setResizing(null);
+      await settle(140);
+    }
+
+    const folded = widest(dragged ?? undefined);
+    if (folded) {
+      await collapse(folded.kind);
+      await expand(folded.kind);
+    }
+    cursor.hide();
+    setAnnouncement(
+      `Dashboard: ${list()
+        .map(widget => nameOf(widget.kind))
+        .join(", ")}.`
+    );
   };
+
+  const { ref: stageRef, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   const present = new Set(widgets.map(widget => widget.kind));
 
   return (
-    <div className={s["wrap"]} ref={root}>
+    <div
+      className={s["wrap"]}
+      ref={node => {
+        root.current = node;
+        stageRef.current = node;
+      }}
+    >
       <div className={s["top"]}>
-        <div className={s["menuWrap"]} ref={menuWrap} onKeyDown={onMenuKey}>
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            data-focus="add"
-            disabled={!ready}
-            aria-expanded={menuOpen}
-            aria-controls="dashboard-catalog"
-            onClick={() => {
-              setMenuOpen(open => !open);
-              focusNext.current = menuOpen ? null : "first-option";
-            }}
-          >
-            <span aria-hidden="true">+</span> Add widget
-          </button>
+        <div className={s["menuWrap"]}>
+          <Cta ready={ready} onClick={replay}>
+            Build a dashboard
+          </Cta>
           {menuOpen && (
-            <ul className={s["menu"]} id="dashboard-catalog" aria-label="Widget catalog">
-              {CATALOG.map((item, index) => {
+            <ul className={s["menu"]} aria-hidden="true">
+              {CATALOG.map(item => {
                 const added = present.has(item.kind);
                 const full = !added && !hasRoom(item.kind);
                 return (
                   <li key={item.kind}>
-                    <button
-                      type="button"
+                    <span
                       className={s["option"]}
-                      disabled={added || full}
-                      data-focus={
-                        index === CATALOG.findIndex(entry => !present.has(entry.kind) && hasRoom(entry.kind))
-                          ? "first-option"
-                          : undefined
-                      }
-                      onClick={() => {
-                        add(item.kind);
-                      }}
+                      data-option={item.kind}
+                      data-state={added ? "added" : full ? "full" : undefined}
                     >
                       <Icon kind={item.kind} />
                       <span>{item.name}</span>
-                      <span className={s["check"]} aria-label={added ? "on dashboard" : undefined}>
-                        {added ? "✓" : full ? "No room" : ""}
-                      </span>
-                    </button>
+                      <span className={s["check"]}>{added ? "✓" : full ? "No room" : ""}</span>
+                    </span>
                   </li>
                 );
               })}
@@ -787,19 +728,9 @@ export function Dashboard() {
                 data-entering={entering === widget.kind || undefined}
               >
                 {widget.collapsed ? (
-                  <button
-                    type="button"
-                    className={s["tile"]}
-                    data-focus={`tile-${widget.kind}`}
-                    disabled={!ready}
-                    aria-label={`Expand ${name}`}
-                    title={name}
-                    onClick={() => {
-                      setCollapsed(widget.kind, false);
-                    }}
-                  >
+                  <span className={s["tile"]} data-tile={widget.kind} aria-hidden="true">
                     <Icon kind={widget.kind} />
-                  </button>
+                  </span>
                 ) : (
                   <div
                     className={s["widget"]}
@@ -810,55 +741,24 @@ export function Dashboard() {
                     <div className={s["titlebar"]}>
                       <Icon kind={widget.kind} />
                       <h4 className={s["name"]}>{name}</h4>
-                      <button
-                        type="button"
-                        className={s["tool"]}
-                        data-focus={`collapse-${widget.kind}`}
-                        disabled={!ready}
-                        aria-label={`Collapse ${name}`}
-                        onClick={() => {
-                          setCollapsed(widget.kind, true);
-                        }}
-                      >
+                      <span className={s["tool"]} data-tool={widget.kind} aria-hidden="true">
                         <svg viewBox="0 0 16 16" aria-hidden="true">
                           <path d="M3.5 8h9" />
                         </svg>
-                      </button>
-                      <button
-                        type="button"
-                        className={s["tool"]}
-                        disabled={!ready}
-                        aria-label={`Remove ${name}`}
-                        onClick={() => {
-                          remove(widget.kind);
-                        }}
-                      >
+                      </span>
+                      <span className={s["tool"]} aria-hidden="true">
                         <svg viewBox="0 0 16 16" aria-hidden="true">
                           <path d="M4 4l8 8M12 4l-8 8" />
                         </svg>
-                      </button>
+                      </span>
                     </div>
                     <p className={s["sr"]}>{SUMMARY[widget.kind]}</p>
                     <Body kind={widget.kind} />
-                    <button
-                      type="button"
-                      className={s["handle"]}
-                      disabled={!ready}
-                      aria-label={`Resize ${name}, ${String(footprint(widget, cols).w)} by ${String(footprint(widget, cols).h)}. Arrow keys change size.`}
-                      onPointerDown={event => {
-                        onHandleDown(event, widget);
-                      }}
-                      onPointerMove={onHandleMove}
-                      onPointerUp={onHandleUp}
-                      onPointerCancel={onHandleUp}
-                      onKeyDown={event => {
-                        onHandleKey(event, widget);
-                      }}
-                    >
+                    <span className={s["handle"]} data-handle={widget.kind} aria-hidden="true">
                       <svg viewBox="0 0 10 10" aria-hidden="true">
                         <path d="M9 3 3 9M9 6.5 6.5 9" />
                       </svg>
-                    </button>
+                    </span>
                   </div>
                 )}
               </li>
@@ -870,6 +770,7 @@ export function Dashboard() {
       <p className={s["sr"]} aria-live="polite">
         {announcement}
       </p>
+      <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
     </div>
   );
 }

@@ -43,13 +43,12 @@
   width: 100%;
 }
 
-/* Layout only: the kit primary role supplies colour, border, height and font. The core's caps don't carry over. */
-.build {
+/* Layout only: the kit CTA sits in the core; the core's caps and tracking must not reach it. */
+.slot {
   position: relative;
   z-index: 1;
   letter-spacing: normal;
   text-transform: none;
-  white-space: nowrap;
 }
 
 .grains {
@@ -116,9 +115,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .build.pulse {
-    animation: build-pulse 1.6s ease-in-out infinite;
-  }
   .core[data-phase="build"] .bar {
     animation: build-grow 0.7s linear both;
   }
@@ -130,20 +126,6 @@
   }
   .core[data-phase="distribute"] .bar {
     animation: build-fade 1.4s ease-in both;
-  }
-}
-
-@keyframes build-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 2px var(--paper),
-      0 0 0 4px var(--primary);
-  }
-  50% {
-    box-shadow:
-      0 0 0 2px var(--paper),
-      0 0 0 4px transparent;
   }
 }
 

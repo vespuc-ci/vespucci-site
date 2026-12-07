@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Demo, buttonClass } from "./kit/Demo";
+import { Cta } from "./kit/Cta";
+import { Demo } from "./kit/Demo";
 import kit from "./kit/Demo.module.css";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
 import { COUNTS, CROWD, LANE_BY_ID, LANE_IDS, NEEDS_ACTION, PATIENTS } from "./nightly";
 import type { LaneId, Patient } from "./nightly";
 import s from "./PatientSort.module.css";
@@ -24,8 +28,13 @@ interface Point {
 
 const SCAN_MS = 900;
 const FLY_MS = 1180;
+const HOLD_MS = 1000;
+const TOUR_MS = 1600;
 /** The stage reflows below 26rem (the site's narrow breakpoint, as a container query). */
 const NARROW_REM = 26;
+
+/** The four action lanes, one patient each for the tooltip tour. */
+const TOUR_LANES: ReadonlyArray<Exclude<LaneId, "none">> = ["call", "assess", "device", "risk"];
 
 const WIDE: Readonly<Record<LaneId, Box>> = {
   call: { x: 1, y: 16, w: 23, h: 37 },
@@ -120,18 +129,51 @@ function alignFor(x: number): "start" | "center" | "end" {
 }
 
 export function PatientSort() {
-  const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [narrow, setNarrow] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  const reduceRef = useRef(false);
-  const timers = useRef<Array<number>>([]);
+  const glyphs = useRef(new Map<string, HTMLElement>());
+  const { layerRef, cursor } = useGhostCursor();
+
+  /** The sort, then the pointer opens one patient per lane. */
+  const flow: Flow = async run => {
+    cursor.reset();
+    setActive(null);
+    setPhase("idle");
+    setAnnouncement("");
+    await run.wait(run.reduce ? 0 : HOLD_MS);
+
+    setPhase("scan");
+    await run.wait(run.reduce ? 250 : SCAN_MS);
+
+    setPhase("fly");
+    setAnnouncement(SORTED_LINE);
+    await run.wait(run.reduce ? 250 : FLY_MS);
+
+    setPhase("sorted");
+    if (run.reduce) {
+      return;
+    }
+
+    for (const lane of TOUR_LANES) {
+      const patient = GROUPS[lane][0];
+      if (patient === undefined) {
+        continue;
+      }
+      await cursor.moveTo(run, glyphs.current.get(patient.id));
+      setActive(patient.id);
+      await run.wait(TOUR_MS);
+      setActive(null);
+    }
+    cursor.hide();
+  };
+
+  const { ref, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   useMeasure(() => {
-    const node = rootRef.current;
+    const node = ref.current;
     if (!node) {
       return undefined;
     }
@@ -146,189 +188,114 @@ export function PatientSort() {
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [ref]);
 
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMotion = () => {
-      reduceRef.current = motion.matches;
-    };
-    onMotion();
-    motion.addEventListener("change", onMotion);
-    setReady(true);
-    const pending = timers.current;
-    return () => {
-      motion.removeEventListener("change", onMotion);
-      pending.forEach(timer => {
-        window.clearTimeout(timer);
-      });
-      pending.length = 0;
-    };
-  }, []);
-
-  const later = (run: () => void, ms: number) => {
-    const timer = window.setTimeout(() => {
-      timers.current = timers.current.filter(id => id !== timer);
-      run();
-    }, ms);
-    timers.current.push(timer);
-  };
-
-  const busy = phase === "scan" || phase === "fly";
   const sorted = phase === "fly" || phase === "sorted";
-  const inspect = phase === "sorted";
   const targets = narrow ? TARGETS_NARROW : TARGETS_WIDE;
   const crowd = narrow ? CROWD.narrow : CROWD.wide;
 
-  const sync = () => {
-    if (!ready || busy) {
-      return;
-    }
-    setActive(null);
-    if (phase === "sorted") {
-      setPhase("idle");
-      setAnnouncement("Reset");
-      return;
-    }
-    if (reduceRef.current) {
-      setPhase("sorted");
-      setAnnouncement(SORTED_LINE);
-      return;
-    }
-    setPhase("scan");
-    later(() => {
-      setPhase("fly");
-    }, SCAN_MS);
-    later(() => {
-      setPhase("sorted");
-      setAnnouncement(SORTED_LINE);
-    }, SCAN_MS + FLY_MS);
-  };
-
-  const open = (id: string) => {
-    if (inspect) {
-      setActive(id);
-    }
-  };
-  const close = (id: string) => {
-    setActive(current => (current === id ? null : current));
-  };
-
-  const stage = (
-    <div
-      ref={rootRef}
-      className={s["wrap"]}
-      data-phase={phase}
-      data-colored={phase === "idle" ? undefined : ""}
-      data-sorted={sorted ? "" : undefined}
-      data-inspect={inspect ? "" : undefined}
-    >
-      {LANE_IDS.map(laneId => {
-        const box = (narrow ? NARROW : WIDE)[laneId];
-        const lane = laneId === "none" ? null : LANE_BY_ID[laneId];
-        return (
-          <div
-            key={laneId}
-            className={s["box"]}
-            data-lane={laneId}
-            aria-hidden="true"
-            style={
-              {
-                "--bx": box.x,
-                "--by": box.y,
-                "--bw": box.w,
-                "--bh": box.h,
-                ...(lane ? { "--brand": lane.brand } : {}),
-              } as CSSProperties
-            }
-          >
-            <span className={s["boxLabel"]}>
-              {lane ? lane.label : "No action"} · {String(GROUPS[laneId].length)}
-            </span>
-          </div>
-        );
-      })}
-
-      <div className={s["crowd"]}>
-        {PATIENTS.map((patient, index) => {
-          const target = targets.get(patient.id) ?? { x: 50, y: 50 };
-          const point = crowd.get(patient.id) ?? { x: 50, y: 50 };
-          const lane = patient.lane === "none" ? null : LANE_BY_ID[patient.lane];
-          const shown = active === patient.id;
-          return (
-            <button
-              key={patient.id}
-              type="button"
-              className={s["glyph"]}
-              data-lane={patient.lane}
-              data-open={shown ? "" : undefined}
-              tabIndex={inspect ? 0 : -1}
-              aria-hidden={inspect ? undefined : true}
-              aria-label={
-                inspect ? `${patient.name}. ${lane ? lane.label : "No action"}. ${patient.reason}` : undefined
-              }
-              onMouseEnter={() => {
-                open(patient.id);
-              }}
-              onMouseLeave={() => {
-                close(patient.id);
-              }}
-              onFocus={() => {
-                open(patient.id);
-              }}
-              onBlur={() => {
-                close(patient.id);
-              }}
-              style={
-                {
-                  "--x": point.x,
-                  "--y": point.y,
-                  "--tx": target.x,
-                  "--ty": target.y,
-                  "--paint": `${String(Math.round(point.x * 9))}ms`,
-                  "--fly": `${String(Math.min(540, index * 9))}ms`,
-                  ...(lane ? { "--brand": lane.brand } : {}),
-                } as CSSProperties
-              }
-            >
-              <Person />
-              {shown && (
-                <span
-                  className={s["tip"]}
-                  data-side={patient.lane === "none" ? "above" : "below"}
-                  data-align={alignFor(target.x)}
-                  aria-hidden="true"
-                >
-                  <span className={s["tipName"]}>{patient.name}</span>
-                  <span>{patient.reason}</span>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {phase === "scan" && <span className={s["scan"]} aria-hidden="true" />}
-
-      <div className={s["controls"]} role="group" aria-label="Controls">
-        <button
-          type="button"
-          className={buttonClass("primary")}
-          onClick={sync}
-          disabled={!ready}
-          aria-disabled={busy || undefined}
+  return (
+    <Demo
+      stage={
+        <div
+          ref={ref}
+          className={s["wrap"]}
+          data-phase={phase}
+          data-colored={phase === "idle" ? undefined : ""}
+          data-sorted={sorted ? "" : undefined}
         >
-          {phase === "sorted" ? "Reset" : "Sync"}
-        </button>
-      </div>
+          {LANE_IDS.map(laneId => {
+            const box = (narrow ? NARROW : WIDE)[laneId];
+            const lane = laneId === "none" ? null : LANE_BY_ID[laneId];
+            return (
+              <div
+                key={laneId}
+                className={s["box"]}
+                data-lane={laneId}
+                aria-hidden="true"
+                style={
+                  {
+                    "--bx": box.x,
+                    "--by": box.y,
+                    "--bw": box.w,
+                    "--bh": box.h,
+                    ...(lane ? { "--brand": lane.brand } : {}),
+                  } as CSSProperties
+                }
+              >
+                <span className={s["boxLabel"]}>
+                  {lane ? lane.label : "No action"} · {String(GROUPS[laneId].length)}
+                </span>
+              </div>
+            );
+          })}
 
-      <p className={kit["sr"]} aria-live="polite">
-        {announcement}
-      </p>
-    </div>
+          <div className={s["crowd"]}>
+            {PATIENTS.map((patient, index) => {
+              const target = targets.get(patient.id) ?? { x: 50, y: 50 };
+              const point = crowd.get(patient.id) ?? { x: 50, y: 50 };
+              const lane = patient.lane === "none" ? null : LANE_BY_ID[patient.lane];
+              const shown = active === patient.id;
+              return (
+                <span
+                  key={patient.id}
+                  className={s["glyph"]}
+                  data-lane={patient.lane}
+                  data-open={shown ? "" : undefined}
+                  aria-hidden="true"
+                  ref={node => {
+                    if (node) {
+                      glyphs.current.set(patient.id, node);
+                    } else {
+                      glyphs.current.delete(patient.id);
+                    }
+                  }}
+                  style={
+                    {
+                      "--x": point.x,
+                      "--y": point.y,
+                      "--tx": target.x,
+                      "--ty": target.y,
+                      "--paint": `${String(Math.round(point.x * 9))}ms`,
+                      "--fly": `${String(Math.min(540, index * 9))}ms`,
+                      ...(lane ? { "--brand": lane.brand } : {}),
+                    } as CSSProperties
+                  }
+                >
+                  <Person />
+                  {shown && (
+                    <span
+                      className={s["tip"]}
+                      data-side={patient.lane === "none" ? "above" : "below"}
+                      data-align={alignFor(target.x)}
+                      aria-hidden="true"
+                    >
+                      <span className={s["tipName"]}>{patient.name}</span>
+                      <span>{patient.reason}</span>
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+
+          {phase === "scan" && <span className={s["scan"]} aria-hidden="true" />}
+
+          <div className={s["controls"]}>
+            <Cta ready={ready} onClick={replay}>
+              Run nightly check
+            </Cta>
+          </div>
+
+          <p className={kit["sr"]} aria-live="polite">
+            {announcement}
+          </p>
+
+          <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
+        </div>
+      }
+    />
   );
-
-  return <Demo stage={stage} />;
 }
 
 /** Head and shoulders, sized by CSS: the crowd is one glyph, sixty times. */

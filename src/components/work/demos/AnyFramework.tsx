@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { buttonClass, Demo } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
 import { WindowDots } from "./MiniShop";
 import f from "./framework.module.css";
 import k from "./sdk.module.css";
@@ -95,9 +98,12 @@ type Phase = "idle" | "build" | "distribute";
 const ANNOUNCE_DONE = "Built and published to React, Next.js, Vue and script tag.";
 const BUILD_MS = 700;
 const STAGGER_MS = 350;
+const TICK_MS = 240;
+const PANEL_MS = 2200;
 const GRAIN_MS = 600;
 const GRAIN_GAP_MS = 80;
 const GRAINS_PER_TARGET = 3;
+const NONE: ReadonlySet<TargetId> = new Set<TargetId>();
 
 /** Minimal marks drawn in the node's brand colour (`currentColor`). */
 function Icon({ id }: { readonly id: TargetId }) {
@@ -178,26 +184,17 @@ function Line({ text }: { readonly text: string }) {
 
 export function AnyFramework() {
   const [open, setOpen] = useState<TargetId>("react");
-  const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [done, setDone] = useState<ReadonlySet<TargetId>>(() => new Set<TargetId>());
-  const [hasRun, setHasRun] = useState(false);
+  const [done, setDone] = useState<ReadonlySet<TargetId>>(NONE);
   const [announce, setAnnounce] = useState("");
-  const panel = useId();
 
-  const wrapRef = useRef<HTMLDivElement | null>(null);
   const coreRef = useRef<HTMLDivElement | null>(null);
   const busRef = useRef<SVGSVGElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Partial<Record<TargetId, HTMLButtonElement | null>>>({});
-  const timers = useRef<Array<number>>([]);
+  const nodeRefs = useRef<Partial<Record<TargetId, HTMLSpanElement | null>>>({});
   const anims = useRef<Array<Animation>>([]);
 
   const clearRun = useCallback(() => {
-    for (const timer of timers.current) {
-      window.clearTimeout(timer);
-    }
-    timers.current = [];
     for (const anim of anims.current) {
       anim.cancel();
     }
@@ -205,19 +202,13 @@ export function AnyFramework() {
     overlayRef.current?.replaceChildren();
   }, []);
 
-  useEffect(() => {
-    setReady(true);
-    return () => {
-      clearRun();
-    };
-  }, [clearRun]);
+  useEffect(() => () => clearRun(), [clearRun]);
 
-  const spawnGrains = (id: TargetId) => {
-    const wrap = wrapRef.current;
+  const spawnGrains = (id: TargetId, wrap: HTMLElement) => {
     const core = coreRef.current;
     const overlay = overlayRef.current;
     const node = nodeRefs.current[id];
-    if (wrap === null || core === null || overlay === null || node === null || node === undefined) {
+    if (core === null || overlay === null || node === null || node === undefined) {
       return;
     }
 
@@ -267,148 +258,128 @@ export function AnyFramework() {
     }
   };
 
-  const run = () => {
+  const flow: Flow = async run => {
     clearRun();
-    setHasRun(true);
-    setDone(new Set<TargetId>());
+    setOpen("react");
+    setDone(NONE);
     setPhase("build");
     setAnnounce("Building…");
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      timers.current.push(
-        window.setTimeout(() => {
-          setDone(new Set(TARGETS.map(item => item.id)));
-          setPhase("idle");
-          setAnnounce(ANNOUNCE_DONE);
-        }, 300)
-      );
-      return;
+    await run.wait(run.reduce ? 150 : BUILD_MS);
+    setPhase("distribute");
+
+    const wrap = wrapRef.current;
+    const spawn = run.reduce ? 70 : STAGGER_MS;
+    for (const item of TARGETS) {
+      if (wrap !== null && !run.reduce) {
+        spawnGrains(item.id, wrap);
+      }
+      await run.wait(spawn);
     }
+    for (const item of TARGETS) {
+      setDone(previous => new Set(previous).add(item.id));
+      await run.wait(run.reduce ? 70 : TICK_MS);
+    }
+    setPhase("idle");
+    setAnnounce(ANNOUNCE_DONE);
 
-    timers.current.push(
-      window.setTimeout(() => {
-        setPhase("distribute");
-      }, BUILD_MS)
-    );
-
-    TARGETS.forEach((item, index) => {
-      const spawnAt = BUILD_MS + index * STAGGER_MS;
-      timers.current.push(
-        window.setTimeout(() => {
-          spawnGrains(item.id);
-        }, spawnAt),
-        window.setTimeout(() => {
-          setDone(previous => {
-            const next = new Set(previous);
-            next.add(item.id);
-            return next;
-          });
-          if (index === TARGETS.length - 1) {
-            setPhase("idle");
-            setAnnounce(ANNOUNCE_DONE);
-          }
-        }, spawnAt + GRAIN_MS)
-      );
-    });
+    for (const item of TARGETS) {
+      setOpen(item.id);
+      await run.wait(run.reduce ? 500 : PANEL_MS);
+    }
   };
+
+  const { ref: wrapRef, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   const target = TARGETS.find(item => item.id === open);
   const openIndex = TARGETS.findIndex(item => item.id === open);
 
-  const stage = (
-    <div className={f["wrap"]} ref={wrapRef}>
-      <div className={`${k["core"] ?? ""} ${f["core"] ?? ""}`} data-phase={phase} ref={coreRef}>
-        <span className={f["bar"]} aria-hidden="true" />
-        <span className={f["label"]}>Analytics SDK</span>
-        <button
-          type="button"
-          className={`${buttonClass("primary")} ${f["build"] ?? ""} ${hasRun ? "" : (f["pulse"] ?? "")}`}
-          disabled={!ready || phase !== "idle"}
-          onClick={run}
-        >
-          Build &amp; publish
-        </button>
-      </div>
-      <svg className={k["bus"]} viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" ref={busRef}>
-        <path d="M50 0V10" data-on="" />
-        <path d="M12.5 10H87.5" />
-        {openIndex >= 0 && <path d={`M50 10H${String(12.5 + 25 * openIndex)}`} data-on="" />}
-        {TARGETS.map((item, index) => (
-          <path
-            key={item.id}
-            d={`M${String(12.5 + 25 * index)} 10V24`}
-            data-on={open === item.id || done.has(item.id) ? "" : undefined}
-            data-brand=""
-            style={{ "--brand": item.color } as CSSProperties}
-          />
-        ))}
-      </svg>
-      <div className={k["targets"]} role="group" aria-label="Distributions">
-        {TARGETS.map(item => {
-          const isDone = done.has(item.id);
-          return (
-            <div key={item.id} className={k["cell"]} style={{ "--brand": item.color } as CSSProperties}>
-              <button
-                type="button"
-                ref={element => {
-                  nodeRefs.current[item.id] = element;
-                }}
-                className={`${buttonClass("secondary")} ${k["node"] ?? ""} ${isDone ? (f["nodeDone"] ?? "") : ""}`}
-                aria-pressed={open === item.id}
-                aria-controls={panel}
-                aria-label={`${item.name}: show code`}
-                disabled={!ready}
-                onClick={() => {
-                  setOpen(item.id);
-                }}
-              >
-                <Icon id={item.id} />
-                <span className={k["name"]}>{item.label}</span>
-                {isDone && (
-                  <span className={f["tick"]} aria-hidden="true">
-                    ✓
+  return (
+    <Demo
+      stage={
+        <div className={f["wrap"]} ref={wrapRef}>
+          <div className={`${k["core"] ?? ""} ${f["core"] ?? ""}`} data-phase={phase} ref={coreRef}>
+            <span className={f["bar"]} aria-hidden="true" />
+            <span className={f["label"]}>Analytics SDK</span>
+            <span className={f["slot"]}>
+              <Cta ready={ready} onClick={replay}>
+                Build &amp; publish
+              </Cta>
+            </span>
+          </div>
+          <svg className={k["bus"]} viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" ref={busRef}>
+            <path d="M50 0V10" data-on="" />
+            <path d="M12.5 10H87.5" />
+            {openIndex >= 0 && <path d={`M50 10H${String(12.5 + 25 * openIndex)}`} data-on="" />}
+            {TARGETS.map((item, index) => (
+              <path
+                key={item.id}
+                d={`M${String(12.5 + 25 * index)} 10V24`}
+                data-on={open === item.id || done.has(item.id) ? "" : undefined}
+                data-brand=""
+                style={{ "--brand": item.color } as CSSProperties}
+              />
+            ))}
+          </svg>
+          <div className={k["targets"]} role="group" aria-label="Distributions">
+            {TARGETS.map(item => {
+              const isDone = done.has(item.id);
+              return (
+                <div key={item.id} className={k["cell"]} style={{ "--brand": item.color } as CSSProperties}>
+                  <span
+                    ref={element => {
+                      nodeRefs.current[item.id] = element;
+                    }}
+                    className={`${buttonClass("secondary")} ${k["node"] ?? ""} ${isDone ? (f["nodeDone"] ?? "") : ""}`}
+                    data-open={open === item.id ? "" : undefined}
+                  >
+                    <Icon id={item.id} />
+                    <span className={k["name"]}>{item.label}</span>
+                    {isDone && (
+                      <span className={f["tick"]} aria-hidden="true">
+                        ✓
+                      </span>
+                    )}
                   </span>
+                </div>
+              );
+            })}
+          </div>
+          <div className={k["code"]} aria-live="off">
+            {target && (
+              <div key={target.id} className={k["snippet"]}>
+                <p className={k["chrome"]}>
+                  <WindowDots />
+                  <span className={k["url"]}>{target.file}</span>
+                </p>
+                <pre aria-label={`${target.name} integration code`}>
+                  <code>
+                    {target.code.map((text, index) => (
+                      <Line key={index} text={text} />
+                    ))}
+                  </code>
+                </pre>
+                {target.typed && (
+                  <div className={k["complete"]}>
+                    <p>track(&apos;▏</p>
+                    <ul aria-label="Editor autocomplete for track(): add_to_cart, checkout, search">
+                      {EVENTS.map((event, index) => (
+                        <li key={event} data-on={index === 0 ? "" : undefined}>
+                          &apos;{event}&apos;
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div id={panel} className={k["code"]} aria-live="off">
-        {target && (
-          <div key={target.id} className={k["snippet"]}>
-            <p className={k["chrome"]}>
-              <WindowDots />
-              <span className={k["url"]}>{target.file}</span>
-            </p>
-            <pre tabIndex={0} aria-label={`${target.name} integration code`}>
-              <code>
-                {target.code.map((text, index) => (
-                  <Line key={index} text={text} />
-                ))}
-              </code>
-            </pre>
-            {target.typed && (
-              <div className={k["complete"]}>
-                <p>track(&apos;▏</p>
-                <ul aria-label="Editor autocomplete for track(): add_to_cart, checkout, search">
-                  {EVENTS.map((event, index) => (
-                    <li key={event} data-on={index === 0 ? "" : undefined}>
-                      &apos;{event}&apos;
-                    </li>
-                  ))}
-                </ul>
               </div>
             )}
           </div>
-        )}
-      </div>
-      <div ref={overlayRef} className={f["grains"]} aria-hidden="true" />
-      <p className={f["sr"]} aria-live="polite">
-        {announce}
-      </p>
-    </div>
+          <div ref={overlayRef} className={f["grains"]} aria-hidden="true" />
+          <p className={f["sr"]} aria-live="polite">
+            {announce}
+          </p>
+        </div>
+      }
+    />
   );
-
-  return <Demo stage={stage} />;
 }

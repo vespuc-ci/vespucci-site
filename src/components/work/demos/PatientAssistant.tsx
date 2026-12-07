@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { LANES, PATIENTS, PATIENT_ORDER } from "./casefiles";
-import type { PatientId } from "./casefiles";
+import { Cta } from "./kit/Cta";
 import { Demo } from "./kit/Demo";
 import kit from "./kit/Demo.module.css";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { cursorLayerClass, useGhostCursor } from "./kit/cursor";
+import { LANES, PATIENTS, PATIENT_ORDER } from "./casefiles";
+import type { PatientId } from "./casefiles";
 import s from "./PatientAssistant.module.css";
 
 /** Thinking, then cards; each card's reason streams a word at a time. */
@@ -12,6 +16,7 @@ const REDUCE_THINK_MS = 260;
 const STAGGER_MS = 120;
 const SETTLE_MS = 180;
 const WORD_MS = 35;
+const TOUR_MS = 1800;
 
 /** The lane hues ride along as custom properties so the CSS border and tags share one source. */
 const laneVars = (lane: keyof typeof LANES): CSSProperties =>
@@ -35,110 +40,88 @@ function Sparkle() {
 }
 
 export function PatientAssistant() {
-  const [ready, setReady] = useState(false);
-  const [reduce, setReduce] = useState(false);
   const [pid, setPid] = useState<PatientId>("selin");
   const [thinking, setThinking] = useState(true);
   const [revealed, setRevealed] = useState(0);
   const [words, setWords] = useState<Readonly<Record<string, number>>>({});
-  const [pinned, setPinned] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const timersRef = useRef(new Set<number>());
+
+  const runIndex = useRef(0);
+  const chips = useRef(new Map<PatientId, HTMLElement>());
+  const cards = useRef(new Map<string, HTMLElement>());
+  const { layerRef, cursor } = useGhostCursor();
 
   const patient = PATIENTS[pid];
-  const activeId = hovered ?? pinned;
   const active = patient.insights.find(insight => insight.id === activeId);
   const evidence = active === undefined ? null : new Set(active.evidence);
 
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setReduce(motion.matches);
-    };
-    sync();
-    motion.addEventListener("change", sync);
-    setReady(true);
-    return () => {
-      motion.removeEventListener("change", sync);
-    };
-  }, []);
+  /** One patient per run, in order: pick, think, stream, then tour the suggestions. */
+  const flow: Flow = async run => {
+    cursor.reset();
+    const next = PATIENT_ORDER[runIndex.current % PATIENT_ORDER.length] ?? "selin";
+    runIndex.current += 1;
+    const current = PATIENTS[next];
 
-  // Runs on mount and whenever the patient changes; re-picking the same patient is a no-op in select().
-  useEffect(() => {
-    if (!ready) {
-      return;
-    }
-    const timers = timersRef.current;
-    const later = (run: () => void, ms: number) => {
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        run();
-      }, ms);
-      timers.add(timer);
-    };
-    const current = PATIENTS[pid];
-    const instant = reduce;
-
+    setPid(next);
     setThinking(true);
     setRevealed(0);
     setWords({});
-    setPinned(null);
-    setHovered(null);
+    setActiveId(null);
     setAnnouncement("");
 
-    later(
-      () => {
-        setThinking(false);
-        setRevealed(1);
-        setAnnouncement(`Assistant: ${String(current.insights.length)} suggestions for ${current.name}`);
-        current.insights.forEach((insight, index) => {
-          if (index > 0) {
-            later(
-              () => {
-                setRevealed(count => Math.max(count, index + 1));
-              },
-              instant ? 0 : index * STAGGER_MS
-            );
-          }
-          const parts = insight.reason.split(" ");
-          if (instant) {
-            setWords(shown => ({ ...shown, [insight.id]: parts.length }));
-            return;
-          }
-          const start = index * STAGGER_MS + SETTLE_MS;
-          parts.forEach((_, word) => {
-            later(
-              () => {
-                setWords(shown => ({ ...shown, [insight.id]: word + 1 }));
-              },
-              start + word * WORD_MS
-            );
-          });
-        });
-      },
-      instant ? REDUCE_THINK_MS : THINK_MS
-    );
+    await cursor.moveTo(run, chips.current.get(next));
+    await cursor.click(run);
+    await run.wait(run.reduce ? REDUCE_THINK_MS : THINK_MS);
 
-    return () => {
-      timers.forEach(timer => {
-        window.clearTimeout(timer);
-      });
-      timers.clear();
-    };
-  }, [pid, ready, reduce]);
+    setThinking(false);
+    setRevealed(1);
+    setAnnouncement(`Assistant: ${String(current.insights.length)} suggestions for ${current.name}`);
 
-  const select = (next: PatientId) => {
-    if (next === pid) {
+    if (run.reduce) {
+      setRevealed(current.insights.length);
+      setWords(Object.fromEntries(current.insights.map(insight => [insight.id, insight.reason.split(" ").length])));
       return;
     }
-    setPid(next);
+
+    const jobs: Array<Promise<void>> = [];
+    current.insights.forEach((insight, index) => {
+      if (index > 0) {
+        jobs.push(
+          (async () => {
+            await run.wait(index * STAGGER_MS);
+            setRevealed(count => Math.max(count, index + 1));
+          })()
+        );
+      }
+      const parts = insight.reason.split(" ");
+      const start = index * STAGGER_MS + SETTLE_MS;
+      parts.forEach((_, word) => {
+        jobs.push(
+          (async () => {
+            await run.wait(start + word * WORD_MS);
+            setWords(shown => ({ ...shown, [insight.id]: word + 1 }));
+          })()
+        );
+      });
+    });
+    await Promise.all(jobs);
+
+    for (const insight of current.insights) {
+      await cursor.moveTo(run, cards.current.get(insight.id));
+      setActiveId(insight.id);
+      await run.wait(TOUR_MS);
+    }
+    setActiveId(null);
+    cursor.hide();
   };
+
+  const { ref, ready, replay } = useAutoplay<HTMLDivElement>(flow);
 
   return (
     <Demo
       stage={
-        <div className={s["wrap"]}>
+        <div className={s["wrap"]} ref={ref}>
           <div className={s["window"]} style={laneVars(patient.lane)}>
             <div className={s["titlebar"]} aria-hidden="true">
               <span className={s["dots"]}>
@@ -150,25 +133,33 @@ export function PatientAssistant() {
             </div>
 
             <div className={s["app"]}>
+              <div className={s["controls"]}>
+                <Cta ready={ready} onClick={replay}>
+                  Next patient
+                </Cta>
+              </div>
+
               <div className={s["picker"]} role="group" aria-label="Patients">
                 {PATIENT_ORDER.map(id => {
                   const option = PATIENTS[id];
                   return (
-                    <button
+                    <span
                       key={id}
-                      type="button"
                       className={s["patient"]}
                       style={laneVars(option.lane)}
-                      aria-pressed={id === pid}
-                      disabled={!ready}
-                      onClick={() => {
-                        select(id);
+                      data-current={id === pid ? "" : undefined}
+                      ref={node => {
+                        if (node) {
+                          chips.current.set(id, node);
+                        } else {
+                          chips.current.delete(id);
+                        }
                       }}
                     >
                       <span className={s["tag"]} aria-hidden="true" />
                       <span className={s["patientName"]}>{option.name}</span>
                       <span className={kit["sr"]}>{LANES[option.lane].label}</span>
-                    </button>
+                    </span>
                   );
                 })}
               </div>
@@ -214,25 +205,16 @@ export function PatientAssistant() {
                         const parts = insight.reason.split(" ");
                         const shown = words[insight.id] ?? 0;
                         return (
-                          <button
+                          <span
                             key={insight.id}
-                            type="button"
                             className={s["card"]}
-                            aria-pressed={pinned === insight.id}
-                            onClick={() => {
-                              setPinned(insight.id);
-                            }}
-                            onMouseEnter={() => {
-                              setHovered(insight.id);
-                            }}
-                            onMouseLeave={() => {
-                              setHovered(null);
-                            }}
-                            onFocus={() => {
-                              setHovered(insight.id);
-                            }}
-                            onBlur={() => {
-                              setHovered(null);
+                            data-active={activeId === insight.id ? "" : undefined}
+                            ref={node => {
+                              if (node) {
+                                cards.current.set(insight.id, node);
+                              } else {
+                                cards.current.delete(insight.id);
+                              }
                             }}
                           >
                             <span className={s["kind"]}>{insight.kind}</span>
@@ -240,7 +222,7 @@ export function PatientAssistant() {
                             <span className={s["reason"]} data-streaming={shown < parts.length ? "" : undefined}>
                               {parts.slice(0, shown).join(" ")}
                             </span>
-                          </button>
+                          </span>
                         );
                       })}
                     </div>
@@ -253,6 +235,8 @@ export function PatientAssistant() {
               {announcement}
             </p>
           </div>
+
+          <div ref={layerRef} className={cursorLayerClass} aria-hidden="true" />
         </div>
       }
     />

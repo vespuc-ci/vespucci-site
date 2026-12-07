@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { BY_DISTRICT, BY_MONTH, BY_USE, LAND_USE, MONTHS, STEPS, TOTAL_HA, percentages } from "./pipeline";
-import { buttonClass } from "./kit/Demo";
+import { useAutoplay } from "./kit/autoplay";
+import type { Flow } from "./kit/autoplay";
+import { Cta } from "./kit/Cta";
 import s from "./Workbench.module.css";
 
 /** Widgets leave, then the packet hops node to node; the widgets come back only when it reaches the end. */
@@ -111,44 +113,25 @@ function Line() {
 }
 
 export function Workbench() {
-  const [ready, setReady] = useState(false);
   /** Index of the last node the data has reached; LAST means the pipeline has finished. */
   const [reached, setReached] = useState(LAST);
   const [shown, setShown] = useState(true);
-  const timers = useRef<Array<number>>([]);
   const running = reached < LAST || !shown;
 
-  useEffect(() => {
-    setReady(true);
-    const pending = timers.current;
-    return () => {
-      for (const t of pending) {
-        window.clearTimeout(t);
-      }
-    };
-  }, []);
-
-  const run = () => {
-    for (const t of timers.current) {
-      window.clearTimeout(t);
-    }
-    timers.current = [];
+  /** Widgets leave, the packet hops node to node, and the results come back at the end. */
+  const flow: Flow = async run => {
     setShown(false);
     setReached(-1);
-    STEPS.forEach((_, i) => {
-      timers.current.push(
-        window.setTimeout(
-          () => {
-            setReached(i);
-            if (i === LAST) {
-              setShown(true);
-            }
-          },
-          LEAVE_MS + i * HOP_MS
-        )
-      );
-    });
+    await run.wait(run.reduce ? 0 : LEAVE_MS);
+    for (let i = 0; i < STEPS.length; i += 1) {
+      setReached(i);
+      if (i < LAST) {
+        await run.wait(run.reduce ? 250 : HOP_MS);
+      }
+    }
+    setShown(true);
   };
+  const { ref, ready, replay } = useAutoplay(flow);
 
   const widget = (corner: string, heading: string, body: ReactNode) => (
     <figure className={s["widget"]} data-corner={corner} data-shown={shown} aria-hidden={!shown} inert={!shown}>
@@ -158,22 +141,12 @@ export function Workbench() {
   );
 
   return (
-    <div className={s["wrap"]}>
+    <div className={s["wrap"]} ref={ref}>
       <div className={s["stage"]} style={{ "--hop": `${String(HOP_MS)}ms` } as CSSProperties}>
         <div className={s["top"]}>
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            disabled={!ready}
-            aria-disabled={running}
-            onClick={() => {
-              if (!running) {
-                run();
-              }
-            }}
-          >
-            <span aria-hidden="true">▶</span> Run
-          </button>
+          <Cta ready={ready} onClick={replay}>
+            Run pipeline
+          </Cta>
         </div>
 
         <ol className={s["lane"]} aria-label="Pipeline">
