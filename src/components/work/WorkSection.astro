@@ -1,14 +1,18 @@
 ---
-import DecisionPanel from './DecisionPanel';
-import { projects } from './content';
+import Showcase from './Showcase';
 ---
 <section class="work" aria-labelledby="work-title">
-  <h2 id="work-title">Selected work</h2>
-  <p class="intro">We build software for jobs like finding where customers abandon checkout, comparing data across districts and planning a room before moving furniture. Each case study shows what we built and lets you try part of the product. The demos use sample data and keep client code private.</p>
-  {projects.map((project) => <DecisionPanel client:visible project={project.id} />)}
+  <div class="top">
+    <h2 id="work-title">Selected work</h2>
+    <a class="label all" href="/work">All case studies&nbsp;→</a>
+  </div>
+  <p class="intro">Pick a project and try it.</p>
+  <Showcase client:visible />
 </section>
 <style>
-  .work { display: block; padding-block: 4rem; border-top: 1px solid var(--rule); }
-  h2 { margin: 0 0 1rem; font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 400; line-height: 1.05; }
-  .intro { margin: 0 0 2.5rem; max-width: 40rem; line-height: 1.5; }
+  .work { display: block; min-width: 0; padding-block: 4rem; border-top: 1px solid var(--rule); }
+  .top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 0 1rem; }
+  h2 { margin: 0; font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 400; line-height: 1.05; }
+  .all { color: var(--primary); }
+  .intro { margin: 0 0 2rem; max-width: 40rem; line-height: 1.5; }
 </style>

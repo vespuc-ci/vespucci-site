@@ -8,6 +8,21 @@
 header .label {
   margin-left: auto;
 }
+header nav a {
+  color: var(--ink);
+  text-underline-offset: 0.3em;
+}
+header nav a[aria-current="page"] {
+  color: var(--primary);
+}
+@media (max-width: 480px) {
+  header > .label {
+    display: none;
+  }
+  header nav {
+    margin-left: auto;
+  }
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --primary: #d6fe68;

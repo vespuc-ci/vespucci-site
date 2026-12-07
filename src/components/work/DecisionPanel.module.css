@@ -2,25 +2,37 @@
   --demo-h: 30rem;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  /* The demo column starts level with the headline; the left column reads head → active tab copy. */
+  grid-template-areas:
+    "head tabs"
+    "head slot"
+    "copy slot";
+  grid-template-rows: auto auto 1fr;
   column-gap: 2rem;
   row-gap: 0;
+  align-items: start;
   padding-block: 2.5rem;
   border-top: 1px solid var(--rule);
 }
-.head {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  row-gap: 1.25rem;
-  align-items: start;
-  margin-bottom: 1.75rem;
+/* Header-only rows (no features) span both columns. */
+.row:has(> .head:only-child) {
+  grid-template-areas: "head head";
+  grid-template-rows: auto;
 }
-/* Header-only rows (no features) end at the head, so it carries no gap. */
-.head:last-child {
-  margin-bottom: 0;
+.head {
+  grid-area: head;
+  min-width: 0;
 }
 .label {
   margin: 0 0 0.75rem;
+}
+.built {
+  margin-top: 1.75rem;
+}
+.more {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--primary);
 }
 .head h3 {
   margin: 0 0 0.75rem;
@@ -45,11 +57,12 @@
   line-height: 1.4;
 }
 .tabs {
-  grid-column: 1 / -1;
+  grid-area: tabs;
   display: flex;
   flex-wrap: wrap;
   position: relative;
   z-index: 1;
+  min-width: 0;
 }
 .tab {
   min-height: 44px;
@@ -74,21 +87,15 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.panel {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  row-gap: 1rem;
-  min-width: 0;
-}
 .copies {
+  grid-area: copy;
   display: grid;
   min-width: 0;
+  margin-top: 2rem;
 }
 .copy {
   grid-area: 1 / 1;
   min-width: 0;
-  padding-top: 1rem;
 }
 .copy:not([data-active]) {
   visibility: hidden;
@@ -101,6 +108,7 @@
 }
 /* One height for every demo; each demo's root fills it (height: 100%) and must fit without scrolling. */
 .slot {
+  grid-area: slot;
   height: var(--demo-h);
   min-width: 0;
   display: grid;
@@ -118,14 +126,22 @@
 @media (max-width: 800px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "tabs"
+      "copy"
+      "slot";
+    grid-template-rows: auto;
   }
-  .head {
-    grid-template-columns: minmax(0, 1fr);
+  .row:has(> .head:only-child) {
+    grid-template-areas: "head";
   }
   .tabs {
+    margin-top: 1.75rem;
     border-bottom: 1px solid var(--rule);
   }
-  .panel {
-    grid-template-columns: minmax(0, 1fr);
+  .copies {
+    margin-top: 0;
+    padding-block: 1rem;
   }
 }

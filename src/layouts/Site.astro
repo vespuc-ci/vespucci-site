@@ -29,4 +29,4 @@ const analyticsToken = process.env['WORKERS_CI_BRANCH'] === 'main' ? '99b8c84753
     if (saved === 'dark' || saved === 'light') {document.documentElement.dataset.theme = saved;}
   } catch { /* Storage is optional. */ }
 </script></head>
-<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/">vespucci<span>.</span></a><span class="label">Independent studio</span><ThemeSwitch /></header><main id="main"><slot/></main><footer><span>Vespucci</span><span>Product, design &amp; software</span></footer></body></html>
+<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/">vespucci<span>.</span></a><span class="label">Independent studio</span><nav aria-label="Main"><a class="label" href="/work" aria-current={Astro.url.pathname.replace(/\/$/, '') === '/work' ? 'page' : undefined}>Work</a></nav><ThemeSwitch /></header><main id="main"><slot/></main><footer><span>Vespucci</span><span>Product, design &amp; software</span></footer></body></html>

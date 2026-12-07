@@ -1,0 +1,31 @@
+---
+import Site from '../layouts/Site.astro';
+import DecisionPanel from '../components/work/DecisionPanel';
+import { projects } from '../components/work/content';
+---
+<Site title="Work — Vespucci" description="Case studies from Vespucci: analytics, mapping, payments, healthcare and 3D products, each with a demo you can try.">
+<div class="work">
+  <h1>Work</h1>
+  <p class="intro">We build software for jobs like finding where customers abandon checkout, comparing data across districts and planning a room before moving furniture. Each case study shows what we built and lets you try part of the product. The demos use sample data and keep client code private.</p>
+  <nav aria-label="Projects">
+    <ol>
+      {projects.map((project, index) => (
+        <li><a href={`#${project.id}`}><span class="label">{String(index + 1).padStart(2, '0')}</span> {project.name}</a></li>
+      ))}
+    </ol>
+  </nav>
+  {projects.map((project) => (
+    <div id={project.id} class="case"><DecisionPanel client:visible project={project.id} /></div>
+  ))}
+</div>
+</Site>
+<style>
+  .work { padding-block: 3rem 4rem; }
+  h1 { font-size: clamp(3rem, 7vw, 6rem); }
+  .intro { margin: 1.5rem 0 2rem; max-width: 40rem; line-height: 1.5; }
+  ol { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+  a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 0.25em; }
+  a:hover { color: var(--primary); }
+  nav .label { color: var(--primary); }
+  .case { scroll-margin-top: 1rem; }
+</style>
