@@ -37,39 +37,29 @@ const year = new Date().getFullYear();
     <p class="legal label"><span>© {year} Vespucci</span><span>Mundus Novus</span></p>
   </div>
 
-  {/* Engraving stored as an alpha mask (ink = opaque), painted over --paper. Light: the solid
-      ink sky continues the --primary field above. Dark: the mask is inverted (XOR with a solid
-      layer), so the sky goes dark and the white of the engraving is painted in a dimmed --primary. */}
+  {/* Engraving stored as an alpha mask (ink = opaque), inverted by an XOR with a solid layer:
+      the solid sky drops out to --paper and the engraving's light line-work is painted in
+      --primary (#290197 on white in light, softened lime on near-black in dark). */}
   <div class="art" role="img" aria-label="Engraving of a carrack sailing across ocean swells"></div>
 </footer>
 
 <style>
   footer {
-    --field: var(--primary);
-    --text: var(--paper);
-    --art-flip: none;
     --art-ink: var(--primary);
     --tuck: 3rem;
     margin-inline: calc(var(--gutter) * -1);
     margin-top: 4rem;
-    background: var(--paper);
-    color: var(--text);
-  }
-  /* Dark: a night sea. Field and sky in the page's near-black, softened lime line-work. Mirrors site.css's theme selectors. */
-  :global(:root[data-theme="dark"]) footer {
-    --field: var(--paper);
-    --text: var(--ink);
-    --art-flip: linear-gradient(#000 0 0);
-    --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
     border-top: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  /* Dark: full lime glares over this much line-work, so soften it. Mirrors site.css's theme selectors. */
+  :global(:root[data-theme="dark"]) footer {
+    --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
   }
   @media (prefers-color-scheme: dark) {
     :global(:root:not([data-theme="light"])) footer {
-      --field: var(--paper);
-      --text: var(--ink);
-      --art-flip: linear-gradient(#000 0 0);
       --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
-      border-top: 1px solid var(--rule);
     }
   }
   .field {
@@ -77,11 +67,9 @@ const year = new Date().getFullYear();
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 1.5rem 2rem;
     padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 1.25rem;
-    /* Stop the field short of the strip the art tucks under, so the art's white shows paper there. */
-    background: linear-gradient(var(--field) 0 0) top / 100% calc(100% - var(--tuck)) no-repeat;
   }
   /* One row on desktop: brand, call to action, case studies, studio. */
-  /* Text sits above the art; the field's background sits below it (see .art). */
+  /* Text paints above the art where the two overlap (see .art). */
   .field > * { position: relative; z-index: 1; }
   .intro { grid-column: span 3; }
   .cases { grid-column: span 4; }
@@ -91,7 +79,6 @@ const year = new Date().getFullYear();
 
   a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.25em; }
   a:hover { text-decoration-color: currentColor; }
-  :focus-visible { outline-color: var(--text); }
 
   .brand { font-size: clamp(1.8rem, 2.6vw, 2.4rem); letter-spacing: -0.07em; text-decoration: none; }
   .brand span { color: inherit; }
@@ -108,9 +95,8 @@ const year = new Date().getFullYear();
   .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin: 0; }
 
   .art {
-    /* Tuck the art's sky under the legal row: that row only holds the far left and right
-       edges, and the masts rise in the middle. Positioned, so it paints over the field's
-       background (the pennants stay visible) but under its text. */
+    /* Tuck the art's empty sky under the legal row: that row only holds the far left and
+       right edges, and the masts rise in the middle. */
     position: relative;
     margin-top: calc(var(--tuck) * -1);
     aspect-ratio: var(--ratio);
@@ -119,7 +105,7 @@ const year = new Date().getFullYear();
     max-height: 62svh;
     width: 100%;
     background: var(--art-ink);
-    mask-image: var(--art), var(--art-flip);
+    mask-image: var(--art), linear-gradient(#000 0 0);
     mask-size: cover;
     mask-position: top center;
     mask-repeat: no-repeat;
@@ -133,12 +119,12 @@ const year = new Date().getFullYear();
   }
   @media (max-width: 760px) {
     .intro, .cta, .cases, .studio { grid-column: 1 / -1; }
-    /* Taller strip on phones; crop the sides around the ship (it sits at ~62% of the width). */
     .field { gap: 1.75rem; }
     /* Work is in the header and Contact is the CTA's email, so phones skip this column. */
     .studio { display: none; }
     .cases ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; font-size: 0.92rem; }
     footer { --tuck: 1rem; }
+    /* Taller strip on phones; crop the sides around the ship (it sits at ~62% of the width). */
     .art { aspect-ratio: auto; height: min(15rem, 62vw); mask-position: 62% top; }
   }
 </style>
