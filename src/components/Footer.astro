@@ -38,93 +38,85 @@ const year = new Date().getFullYear();
   </div>
 
   {/* Engraving stored as an alpha mask (ink = opaque), inverted by an XOR with a solid layer:
-      the solid sky drops out to --paper and the engraving's light line-work is painted in
-      --primary (#290197 on white in light, softened lime on near-black in dark). */}
+      the solid sky drops out to the footer's #290197 and the light line-work paints white. */}
   <div class="art" role="img" aria-label="Engraving of a carrack sailing across ocean swells"></div>
 </footer>
 
 <style>
+  /* Same in both themes: white on the brand blue, matching the engraving's own two colours. */
   footer {
-    --art-ink: var(--primary);
+    --primary: #fff; /* focus rings inside the footer */
     --tuck: 3rem;
     margin-inline: calc(var(--gutter) * -1);
     margin-top: 4rem;
-    border-top: 1px solid var(--rule);
-    background: var(--paper);
-    color: var(--ink);
-  }
-  /* Dark: full lime glares over this much line-work, so soften it. Mirrors site.css's theme selectors. */
-  :global(:root[data-theme="dark"]) footer {
-    --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
-  }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme="light"])) footer {
-      --art-ink: color-mix(in srgb, var(--primary) 72%, var(--paper));
-    }
+    background: #290197;
+    color: #fff;
   }
   .field {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.5rem 2rem;
-    padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 1.25rem;
+    gap: 1.25rem 2rem;
+    padding: clamp(1.5rem, 2.5vw, 2.25rem) var(--gutter) 0.75rem;
   }
   /* One row on desktop: brand, call to action, case studies, studio. */
   /* Text paints above the art where the two overlap (see .art). */
   .field > * { position: relative; z-index: 1; }
   .intro { grid-column: span 3; }
+  .cta { grid-column: span 3; }
   .cases { grid-column: span 4; }
   .studio { grid-column: span 2; }
-  .cta { grid-column: span 3; }
   .legal { grid-column: 1 / -1; }
 
-  a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 0.25em; }
+  a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.25em; }
   a:hover { text-decoration-color: currentColor; }
 
-  .brand { font-size: clamp(1.8rem, 2.6vw, 2.4rem); letter-spacing: -0.07em; text-decoration: none; }
+  .brand { font-size: clamp(1.5rem, 2vw, 1.9rem); letter-spacing: -0.07em; text-decoration: none; }
   .brand span { color: inherit; }
-  .tagline { margin: 0.75rem 0 0; max-width: 18rem; font-style: italic; line-height: 1.45; }
+  .tagline { margin: 0.4rem 0 0; max-width: 16rem; font-size: 0.92rem; font-style: italic; line-height: 1.4; }
 
-  .label { margin: 0 0 0.9rem; opacity: 0.8; }
-  .pitch { margin: 0 0 1rem; font-size: clamp(1.3rem, 1.9vw, 1.75rem); line-height: 1.15; letter-spacing: -0.02em; }
-  .mail { font-size: 1.05rem; }
+  .label { margin: 0 0 0.6rem; opacity: 0.75; }
+  .pitch { margin: 0 0 0.6rem; font-size: clamp(1.1rem, 1.4vw, 1.3rem); line-height: 1.2; letter-spacing: -0.02em; }
+  .mail { font-size: 0.95rem; }
 
-  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.45rem; line-height: 1.35; }
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; font-size: 0.92rem; line-height: 1.35; }
+  /* Two short columns keep the case list as low as the other blocks. */
+  .cases ul { grid-template-columns: repeat(2, max-content); column-gap: 1.75rem; }
   li a { text-decoration: none; }
   li a:hover { text-decoration: underline; }
 
-  .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin: 0; }
+  .legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.25rem 0 0; }
 
   .art {
     /* Tuck the art's empty sky under the legal row: that row only holds the far left and
-       right edges, and the masts rise in the middle. */
+       right edges, and the masts rise right of centre. */
     position: relative;
     margin-top: calc(var(--tuck) * -1);
     aspect-ratio: var(--ratio);
     /* The crop runs from the mast tips to one swell below the hull. If the viewport is short,
        cap the strip and lose foreground sea, never the masts. */
-    max-height: 62svh;
+    max-height: 45svh;
     width: 100%;
-    background: var(--art-ink);
+    background: #fff;
     mask-image: var(--art), linear-gradient(#000 0 0);
     mask-size: cover;
-    mask-position: top center;
+    mask-position: 62% top;
     mask-repeat: no-repeat;
     mask-composite: exclude;
   }
 
   @media (max-width: 1100px) {
-    .intro, .cases { grid-column: span 6; }
-    .studio { grid-column: span 2; }
-    .cta { grid-column: span 4; }
+    .intro, .cta { grid-column: span 6; }
+    .cases { grid-column: span 8; }
+    .studio { grid-column: span 4; }
   }
   @media (max-width: 760px) {
     .intro, .cta, .cases, .studio { grid-column: 1 / -1; }
-    .field { gap: 1.75rem; }
+    .field { gap: 1.25rem; }
     /* Work is in the header and Contact is the CTA's email, so phones skip this column. */
     .studio { display: none; }
-    .cases ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; font-size: 0.92rem; }
-    footer { --tuck: 1rem; }
-    /* Taller strip on phones; crop the sides around the ship (it sits at ~62% of the width). */
-    .art { aspect-ratio: auto; height: min(15rem, 62vw); mask-position: 62% top; }
+    .cases ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+    footer { --tuck: 0.5rem; }
+    /* Keep the ship legible on phones: a fixed-height strip, sides cropped around it. */
+    .art { aspect-ratio: auto; height: 9rem; }
   }
 </style>
