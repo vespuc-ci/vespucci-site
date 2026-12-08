@@ -38,20 +38,36 @@ const year = new Date().getFullYear();
   </div>
 
   {/* Engraving stored as an alpha mask (ink = opaque), inverted by an XOR with a solid layer:
-      the solid sky drops out to the footer's #290197 and the light line-work paints white. */}
+      the solid sky drops out to the footer background and the light line-work paints in --fg. */}
   <div class="art" role="img" aria-label="Engraving of a carrack sailing across ocean swells"></div>
 </footer>
 
 <style>
-  /* Same in both themes: white on the brand blue, matching the engraving's own two colours. */
+  /* Light: white on the brand blue. Dark: lime on near-black. */
   footer {
-    --primary: #fff; /* focus rings inside the footer */
+    --bg: #290197;
+    --fg: #fff;
     --tuck: 3rem;
     margin-inline: calc(var(--gutter) * -1);
     margin-top: 4rem;
-    background: #290197;
-    color: #fff;
+    background: var(--bg);
+    color: var(--fg);
   }
+  /* Mirrors site.css's theme selectors. */
+  :global(:root[data-theme="dark"]) footer {
+    --bg: var(--paper);
+    --fg: var(--primary);
+    border-top: 1px solid var(--rule);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) footer {
+      --bg: var(--paper);
+      --fg: var(--primary);
+      border-top: 1px solid var(--rule);
+    }
+  }
+  /* The site ring is --primary, which vanishes on the blue. */
+  footer :focus-visible { outline-color: var(--fg); }
   .field {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -96,7 +112,7 @@ const year = new Date().getFullYear();
        cap the strip and lose foreground sea, never the masts. */
     max-height: 45svh;
     width: 100%;
-    background: #fff;
+    background: var(--fg);
     mask-image: var(--art), linear-gradient(#000 0 0);
     mask-size: cover;
     mask-position: 62% top;
