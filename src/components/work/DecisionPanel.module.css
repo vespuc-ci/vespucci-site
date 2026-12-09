@@ -2,12 +2,11 @@
   --demo-h: 30rem;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  /* The demo column starts level with the headline; the left column reads head → active tab copy. */
+  /* The demo column starts level with the headline. */
   grid-template-areas:
     "head tabs"
-    "head slot"
-    "copy slot";
-  grid-template-rows: auto auto 1fr;
+    "head slot";
+  grid-template-rows: auto 1fr;
   column-gap: 2rem;
   row-gap: 0;
   align-items: start;
@@ -26,9 +25,6 @@
 .label {
   margin: 0 0 0.75rem;
 }
-.built {
-  margin-top: 1.75rem;
-}
 .head h3 {
   margin: 0 0 0.75rem;
   font-size: 1.8rem;
@@ -39,6 +35,9 @@
   margin: 0;
   max-width: 34rem;
   line-height: 1.5;
+}
+.summary + .summary {
+  margin-top: 0.75rem;
 }
 .facts {
   margin: 0.8rem 0 0;
@@ -82,25 +81,6 @@
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.copies {
-  grid-area: copy;
-  display: grid;
-  min-width: 0;
-  margin-top: 2rem;
-}
-.copy {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-.copy:not([data-active]) {
-  visibility: hidden;
-}
-.copy h4 {
-  margin: 0 0 1rem;
-  font-size: 1.3rem;
-  font-weight: 400;
-  line-height: 1.2;
-}
 /* One height for every demo; each demo's root fills it (height: 100%) and must fit without scrolling. */
 .slot {
   grid-area: slot;
@@ -109,22 +89,12 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
-.copy p {
-  margin: 0 0 0.75rem;
-  line-height: 1.5;
-}
-.hint {
-  font:
-    0.8rem/1.5 ui-monospace,
-    monospace;
-}
 @media (max-width: 800px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "head"
       "tabs"
-      "copy"
       "slot";
     grid-template-rows: auto;
   }
@@ -134,9 +104,5 @@
   .tabs {
     margin-top: 1.75rem;
     border-bottom: 1px solid var(--rule);
-  }
-  .copies {
-    margin-top: 0;
-    padding-block: 1rem;
   }
 }

@@ -10,9 +10,9 @@ interface Props {
 }
 
 /**
- * One project row. Left column: headline, summary, what we built and facts, then the active tab's
- * copy. Right column: the WAI-ARIA tabs and the demo, top-aligned so the demo sits high. The tabs
- * swap only the feature copy and its demo. Every demo renders in a slot of one fixed height
+ * One project row. Left column: headline, summary, contribution and facts. Right column: the
+ * WAI-ARIA tabs and the demo, top-aligned so the demo sits high. The tabs swap only the demo.
+ * Every demo renders in a slot of one fixed height
  * (--demo-h), so no project or tab outweighs another. A project with no features renders the
  * header alone: no tablist, no panel, no demo.
  */
@@ -57,7 +57,6 @@ export default function DecisionPanel({ project: projectId }: Props) {
         <p className={`label ${s["label"] ?? ""}`}>{project.label}</p>
         <h3 id={`${project.id}-headline`}>{project.headline}</h3>
         <p className={s["summary"]}>{project.summary}</p>
-        <h4 className={`label ${s["label"] ?? ""} ${s["built"] ?? ""}`}>What we built</h4>
         <p className={s["summary"]}>{project.contribution}</p>
         <ul className={s["facts"]}>
           {project.facts.map(fact => (
@@ -90,29 +89,7 @@ export default function DecisionPanel({ project: projectId }: Props) {
               </button>
             ))}
           </div>
-          {/* Every tab's copy shares one grid cell, so the tallest sets the height and switching tabs never moves the page. */}
-          <div className={s["copies"]}>
-            {features.map((item, index) => (
-              <div
-                key={item.demo}
-                id={id("copy", index)}
-                className={s["copy"]}
-                data-active={index === selected ? "" : undefined}
-                aria-hidden={index === selected ? undefined : true}
-              >
-                <h4>{item.title}</h4>
-                <p>{item.body}</p>
-                <p className={s["hint"]}>{item.hint}</p>
-              </div>
-            ))}
-          </div>
-          <div
-            className={s["slot"]}
-            role="tabpanel"
-            id={id("panel", selected)}
-            aria-labelledby={id("tab", selected)}
-            aria-describedby={id("copy", selected)}
-          >
+          <div className={s["slot"]} role="tabpanel" id={id("panel", selected)} aria-labelledby={id("tab", selected)}>
             <ActiveDemo key={feature.demo} />
           </div>
         </>

@@ -26,9 +26,6 @@ export type ProjectId =
 export interface Feature {
   readonly demo: DemoId;
   readonly tab: string;
-  readonly title: string;
-  readonly body: string;
-  readonly hint: string;
 }
 
 /** A project row. Headline, summary and facts stay put across tabs. */
@@ -62,16 +59,10 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "scoped-readout",
         tab: "Live activity",
-        title: "See what users are doing right now",
-        body: "The live view refreshes every two seconds. If a slow response arrives after a newer one, the interface keeps the fresher reading.",
-        hint: "Watch live activity appear, then send a slow reply that arrives too late.",
       },
       {
         demo: "user-funnels",
         tab: "Conversion funnels",
-        title: "Find the step where customers stop",
-        body: "Teams choose the steps that matter, such as signing up, adding an item to the cart and paying. The server counts how many people reached each step, so teams know where to investigate.",
-        hint: "Watch new users arrive and a skipped step change the counts.",
       },
     ],
   },
@@ -92,16 +83,10 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "delivery",
         tab: "Event delivery",
-        title: "Send in batches and retry after a disconnect",
-        body: "The SDK groups events instead of making a request for every click. If the connection drops, it keeps queued events in the browser and retries when the visitor reconnects.",
-        hint: "Watch a shopper’s clicks queue up and leave together in one batch.",
       },
       {
         demo: "any-framework",
         tab: "Installation options",
-        title: "Different installs, the same tracking behaviour",
-        body: "Plain websites can load a script tag. React, Next.js and Vue developers can install the package and get event names in their editor’s autocomplete. Both routes use the same tracking code.",
-        hint: "Watch one build publish to every installation option.",
       },
     ],
   },
@@ -122,23 +107,14 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "data-map",
         tab: "District maps",
-        title: "Compare values by district, right on the map",
-        body: "Colour shows each district’s value on the map; in 3D, height shows the same measure. Select a district to see how its value compares with the others.",
-        hint: "Watch a district get selected, then compared in 3D.",
       },
       {
         demo: "workbench",
         tab: "Data preparation",
-        title: "Prepare the numbers once for every chart",
-        body: "Analysts lay out filters, groupings and calculations in the order they should run. Separate charts can read from the same prepared dataset.",
-        hint: "Watch the source rows become district totals.",
       },
       {
         demo: "dashboard",
         tab: "Dashboard builder",
-        title: "Assemble a dashboard without writing code",
-        body: "Analysts can pick widgets from a catalogue and arrange them on a grid. They can resize a chart to give it more room or collapse it and reopen it in the same spot.",
-        hint: "Watch a widget get added, resized and collapsed.",
       },
     ],
   },
@@ -159,9 +135,6 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "card-loop",
         tab: "Purchase and redemption",
-        title: "Buy once, redeem at participating shops",
-        body: "The platform checks the card when a shop scans its QR code. The merchant can confirm eligibility before applying the discount.",
-        hint: "Watch one card raise money for the club and pay for itself.",
       },
     ],
   },
@@ -182,16 +155,10 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "patient-sort",
         tab: "Daily worklists",
-        title: "Find the patients who may need a call",
-        body: "The nightly check reviews each patient’s last visit, warranty, device age and signs they might return the device. The console sorts flagged patients into four lists so staff can focus on the next action.",
-        hint: "Watch the nightly check sort patients and show why each was flagged.",
       },
       {
         demo: "patient-assistant",
         tab: "Clinician assistant",
-        title: "See the records behind a suggested next step",
-        body: "The assistant can suggest a device or next step based on the patient’s history. It points to the relevant visits and tests so the clinician can check the reasoning before deciding.",
-        hint: "Watch each suggestion light up the records behind it.",
       },
     ],
   },
@@ -212,16 +179,10 @@ export const projects: ReadonlyArray<Project> = [
       {
         demo: "one-scene",
         tab: "2D plan and 3D view",
-        title: "Change the floor plan and see it in 3D",
-        body: "Both views read the same walls and furniture positions. Edit the floor plan and the walkthrough reflects the change, without having to rebuild the room in 3D.",
-        hint: "Watch every shuffle update the plan and the 3D view together.",
       },
       {
         demo: "open-house",
         tab: "Private visits",
-        title: "Get feedback on the room or a single piece",
-        body: "A guest can react to the whole room or suggest moving the sofa. We used preset reactions instead of a comment thread, and only the room owner sees the results.",
-        hint: "Watch guests react to the room and to single pieces.",
       },
     ],
   },
