@@ -1,0 +1,89 @@
+---
+import ThemeSwitch from './ThemeSwitch.astro';
+
+const path = Astro.url.pathname.replace(/\/$/, '');
+const links = [
+  { href: '/work', label: 'Work' },
+  { href: '/contact', label: 'Contact' },
+];
+---
+<header id="site-header">
+  <div class="id">
+    <a class="brand" href="/">vespucci<span>.</span></a>
+    <span class="tagline label">Independent studio</span>
+  </div>
+  <nav aria-label="Main">
+    {links.map((link) => (
+      <a class="label" href={link.href} aria-current={path === link.href || path.startsWith(`${link.href}/`) ? 'page' : undefined}>{link.label}</a>
+    ))}
+  </nav>
+  <ThemeSwitch />
+</header>
+
+<style>
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    /* Full-bleed bar so scrolled content never shows through at the gutters. */
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 1.1rem var(--gutter);
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+  .brand { line-height: 1; }
+  /* A caption beside the wordmark, not a nav item. */
+  .tagline {
+    padding-left: 1rem;
+    border-left: 1px solid var(--rule);
+    color: color-mix(in srgb, var(--ink) 62%, transparent);
+    white-space: nowrap;
+  }
+  nav { display: flex; gap: 1.75rem; margin-left: auto; }
+  nav a {
+    color: var(--ink);
+    text-decoration: none;
+    text-underline-offset: 0.45em;
+    /* 44px tap target without changing the visual rhythm. */
+    padding-block: 0.9rem;
+  }
+  nav a:hover { color: var(--primary); }
+  nav a[aria-current="page"] { color: var(--primary); text-decoration: underline; text-decoration-thickness: 1px; }
+
+  /* Hide on scroll down, return on scroll up (script below). Reduced motion keeps it pinned. */
+  @media (prefers-reduced-motion: no-preference) {
+    header { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+    header[data-hidden]:not(:focus-within) { transform: translateY(-100%); }
+  }
+
+  @media (max-width: 560px) {
+    .tagline { display: none; }
+    .brand { font-size: 1.6rem; }
+    header, nav { gap: 1.1rem; }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('#site-header');
+  if (header && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    let lastY = scrollY;
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const y = scrollY;
+      const delta = y - lastY;
+      // Small jitters (trackpad inertia, iOS bounce) don't toggle it.
+      if (Math.abs(delta) < 6) {return;}
+      if (delta > 0 && y > header.offsetHeight) {header.dataset['hidden'] = '';}
+      else if (delta < 0) {delete header.dataset['hidden'];}
+      lastY = y;
+    };
+    addEventListener('scroll', () => {
+      if (!queued) {queued = true; requestAnimationFrame(update);}
+    }, { passive: true });
+  }
+</script>

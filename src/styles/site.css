@@ -5,24 +5,6 @@
   --ink: #23211e;
   --rule: #bebbb3;
 }
-header .label {
-  margin-left: auto;
-}
-header nav a {
-  color: var(--ink);
-  text-underline-offset: 0.3em;
-}
-header nav a[aria-current="page"] {
-  color: var(--primary);
-}
-@media (max-width: 480px) {
-  header > .label {
-    display: none;
-  }
-  header nav {
-    margin-left: auto;
-  }
-}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --primary: #d6fe68;
@@ -53,16 +35,6 @@ body {
   display: flex;
   flex-direction: column;
   font-family: Georgia, serif;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1.4rem;
-}
-header {
-  border-bottom: 1px solid var(--rule);
 }
 .brand {
   color: inherit;
