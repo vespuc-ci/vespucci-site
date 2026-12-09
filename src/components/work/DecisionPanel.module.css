@@ -21,13 +21,12 @@
 .head {
   grid-area: head;
   min-width: 0;
-}
-.label {
-  margin: 0 0 0.75rem;
+  container-type: inline-size;
 }
 .head h3 {
   margin: 0 0 0.75rem;
-  font-size: 1.8rem;
+  /* Headlines are written to fit one line (about 30 characters); the size follows the column width. */
+  font-size: clamp(1.1rem, 6.2cqi, 1.8rem);
   font-weight: 400;
   line-height: 1.15;
 }

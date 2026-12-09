@@ -46,11 +46,9 @@ export const projects: ReadonlyArray<Project> = [
     id: "tenant-console",
     name: "Product analytics console",
     label: "Enterprise analytics",
-    headline: "One dashboard for web and mobile analytics",
-    summary:
-      "Product teams can check live traffic, see where people abandon checkout and track whether users come back, across their websites and mobile apps.",
-    contribution:
-      "We built the reporting interface and made it work for two distinct brands without maintaining separate frontends.",
+    headline: "Analytics dashboard for web and mobile",
+    summary: "Product teams track live traffic, checkout drop-off and returning users across their websites and apps.",
+    contribution: "We built the reporting interface, serving two brands from one frontend.",
     facts: [
       "11 dashboard widgets and six reporting sections",
       "English and Arabic, with a right-to-left layout for Arabic",
@@ -70,11 +68,10 @@ export const projects: ReadonlyArray<Project> = [
     id: "analytics-sdk",
     name: "Web analytics SDK",
     label: "Analytics integration",
-    headline: "Web tracking for a mobile analytics platform",
-    summary:
-      "Customers could already track activity on iOS and Android. They can now see what happens on their websites too: the pages people visit, the actions they take and the errors they encounter.",
+    headline: "A web SDK for app analytics",
+    summary: "The platform already tracked iOS and Android; now it also sees website visits, actions and errors.",
     contribution:
-      "We designed and built the browser SDK to send data in the same format as the mobile apps, so the platform could use its existing backend.",
+      "We built the browser SDK to send data in the mobile apps’ format, so the platform kept its existing backend.",
     facts: [
       "Script tag for plain websites; npm package for React, Next.js and Vue",
       "About 200 automated tests, including tests of the published package",
@@ -94,11 +91,9 @@ export const projects: ReadonlyArray<Project> = [
     id: "geo-bi",
     name: "Geospatial BI console",
     label: "Public-sector reporting",
-    headline: "Map dashboards for public-sector analysts",
-    summary:
-      "Analysts can bring data from different systems together, prepare it for reporting and publish dashboards that show how a measure varies by district.",
-    contribution:
-      "We built the web interface for that entire workflow, from connecting data sources to presenting the finished dashboard.",
+    headline: "Map dashboards for analysts",
+    summary: "Analysts combine data from several systems and publish dashboards that compare districts.",
+    contribution: "We built the web interface for the whole workflow, from data sources to the finished dashboard.",
     facts: [
       "Connects PostgreSQL databases, Samba file shares, Kafka streams and S3 storage",
       "Presenter mode for a control-room screen",
@@ -122,11 +117,10 @@ export const projects: ReadonlyArray<Project> = [
     id: "card-platform",
     name: "Fundraising card platform",
     label: "Fundraising and payments",
-    headline: "Digital discount cards for school and club fundraisers",
+    headline: "Discount cards for fundraisers",
     summary:
-      "Schools and clubs raise money by selling cards that unlock discounts at local shops. Supporters buy through a seller’s link, add the card to their phone wallet and show it at checkout.",
-    contribution:
-      "We built the platform end to end, from collecting payments and issuing wallet passes to checking whether a card is valid at the till.",
+      "Schools and clubs sell cards that unlock discounts at local shops; supporters keep them in their phone wallet.",
+    contribution: "We built it end to end: payments, wallet passes and card checks at the till.",
     facts: [
       "Passes stay up to date in Apple Wallet and Google Wallet",
       "Separate dashboards for organisers, sellers, merchants and cardholders",
@@ -142,11 +136,10 @@ export const projects: ReadonlyArray<Project> = [
     id: "patient-console",
     name: "Patient retention console",
     label: "Hearing care",
-    headline: "Daily follow-up lists for hearing clinics",
+    headline: "Follow-up lists for clinics",
     summary:
-      "Clinic staff can start the day with a list of patients who may need a call: someone overdue for a visit, someone whose warranty is ending or someone who may return a device.",
-    contribution:
-      "We built the console end to end. It works with the clinic’s existing patient system, so teams can plan outreach without moving to a new records system.",
+      "Clinic staff start each day with the patients who may need a call: overdue visits, ending warranties, likely returns.",
+    contribution: "We built the console end to end on top of the clinic’s existing patient system.",
     facts: [
       "Nightly checks turn patient records into daily worklists",
       "Each clinic can invite staff and set their roles",
@@ -166,11 +159,9 @@ export const projects: ReadonlyArray<Project> = [
     id: "room-designer",
     name: "Room Designer",
     label: "Room Designer",
-    headline: "A 3D room planner you can share",
-    summary:
-      "Try a furniture layout before moving anything. Draw the floor plan in your browser, walk through it in 3D and share it privately to get a second opinion.",
-    contribution:
-      "We built Room Designer end to end, from shaping the product and building the editor to developing and deploying the API and database.",
+    headline: "A shareable 3D room planner",
+    summary: "Draw a floor plan in the browser, walk through it in 3D and share it privately for a second opinion.",
+    contribution: "We built it end to end: product, editor, API and database.",
     facts: [
       "Changes to walls and furniture carry through from 2D to 3D",
       "Guests can visit live through a private link without creating an account",

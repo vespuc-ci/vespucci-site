@@ -10,7 +10,7 @@ interface Props {
 }
 
 /**
- * One project row. Left column: headline, summary, contribution and facts. Right column: the
+ * One project row. Left column: a one-line headline, summary, contribution and facts. Right column: the
  * WAI-ARIA tabs and the demo, top-aligned so the demo sits high. The tabs swap only the demo.
  * Every demo renders in a slot of one fixed height
  * (--demo-h), so no project or tab outweighs another. A project with no features renders the
@@ -54,7 +54,6 @@ export default function DecisionPanel({ project: projectId }: Props) {
   return (
     <article className={s["row"]} aria-labelledby={`${project.id}-headline`}>
       <div className={s["head"]}>
-        <p className={`label ${s["label"] ?? ""}`}>{project.label}</p>
         <h3 id={`${project.id}-headline`}>{project.headline}</h3>
         <p className={s["summary"]}>{project.summary}</p>
         <p className={s["summary"]}>{project.contribution}</p>
