@@ -1,16 +1,21 @@
-<button id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false" data-pending>
+<button id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false">
   <span aria-hidden="true"></span>
 </button>
 <style>
-  /* Reserve the switch's space before the script runs; `hidden` would shift the header when it appears. */
-  button[data-pending] { visibility:hidden; }
   button { background:transparent; color:var(--primary); border:0; padding:0; min-width:44px; min-height:44px; cursor:pointer; }
   span { display:block; width:40px; padding:3px; border:1px solid currentColor; border-radius:20px; }
   span::before { content:''; display:block; width:14px; height:14px; border-radius:50%; background:currentColor; }
-  /* 40px span − 2×1px border − 2×3px padding = 32px of track; 32 − 14px knob = 18px of travel. */
-  [aria-checked=true] span::before { transform:translateX(18px); }
+  /* The knob follows the theme, which <head> resolves before first paint, so every page load paints
+     the switch in its final position. aria-checked only reports the state to assistive tech.
+     40px span − 2×1px border − 2×3px padding = 32px of track; 32 − 14px knob = 18px of travel.
+     Mirrors site.css's theme selectors. */
+  :global(:root[data-theme="dark"]) span::before { transform:translateX(18px); }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) span::before { transform:translateX(18px); }
+  }
+  /* Animate a click, never the page load. */
   @media (prefers-reduced-motion: no-preference) {
-    span::before { transition:transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+    button[data-animate] span::before { transition:transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
   }
 </style>
 <script>
@@ -21,9 +26,9 @@
     const isDark = () => root.dataset['theme'] ? root.dataset['theme'] === 'dark' : system.matches;
     const sync = () => button.setAttribute('aria-checked', String(isDark()));
     sync();
-    button.removeAttribute('data-pending');
     system.addEventListener('change', sync);
     button.addEventListener('click', () => {
+      button.dataset['animate'] = '';
       const theme = isDark() ? 'light' : 'dark';
       root.dataset['theme'] = theme;
       sync();
