@@ -1,0 +1,122 @@
+---
+import Site from '../../layouts/Site.astro';
+import { contactEndpoint, studioEmail, turnstileSiteKey } from '../../site';
+---
+<Site title="Contact — Vespucci" description="Tell Vespucci what comes after discovery. Send a message or email hello@vespuc.ci.">
+<div class="contact">
+  <p class="label folio">Correspondence <span>/ Contact</span></p>
+  <h1>Tell us what <em>comes after.</em></h1>
+
+  <div class="grid">
+    <form id="contact-form" method="post" action={contactEndpoint}>
+      <label><span class="label">Name</span><input name="name" autocomplete="name" required maxlength="200" /></label>
+      <label><span class="label">Email</span><input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+      <label><span class="label">Message</span><textarea name="message" rows="7" required maxlength="5000"></textarea></label>
+      {/* Honeypot: off-screen and skipped by keyboard and assistive tech. */}
+      <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="auto" data-size="flexible"></div>
+      <div class="actions">
+        <button type="submit" class="label">Send message&nbsp;→</button>
+        <p id="contact-status" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <aside aria-label="Email">
+      <p class="label">Or write directly</p>
+      <a class="mail" href={`mailto:${studioEmail}`}>{studioEmail}</a>
+    </aside>
+  </div>
+</div>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</Site>
+
+<style>
+  .contact { padding-block: clamp(2.5rem, 7vh, 5rem) 2rem; }
+  .folio { color: var(--primary); margin: 0 0 1.25rem; }
+  .folio span { margin-left: 1rem; color: var(--ink); }
+  h1 { font-size: clamp(2.8rem, 6.5vw, 5.75rem); }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 2.5rem clamp(2rem, 6vw, 6rem);
+    margin-top: clamp(2rem, 6vh, 3.5rem);
+    align-items: start;
+  }
+
+  form { display: grid; gap: 1.6rem; max-width: 40rem; }
+  label { display: grid; gap: 0.45rem; }
+  input, textarea {
+    font: 1.15rem/1.45 Georgia, serif;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 0.35rem 0 0.5rem;
+  }
+  textarea { resize: vertical; min-height: 9rem; border: 1px solid var(--rule); padding: 0.75rem; }
+  input:focus-visible, textarea:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 1px 0 var(--primary); }
+  textarea:focus-visible { box-shadow: inset 0 0 0 1px var(--primary); }
+  .trap { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  button {
+    cursor: pointer;
+    color: var(--paper);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 0.95rem 1.4rem;
+  }
+  button:hover { background: transparent; color: var(--primary); }
+  button:disabled { cursor: progress; opacity: 0.6; }
+  .status { margin: 0; line-height: 1.4; }
+  .status[data-state="error"] { color: #b3261e; }
+  :global(:root[data-theme="dark"]) .status[data-state="error"] { color: #ff8a80; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .status[data-state="error"] { color: #ff8a80; }
+  }
+
+  aside { border-top: 1px solid var(--rule); padding-top: 1rem; }
+  aside .label { margin: 0 0 0.6rem; }
+  .mail { color: var(--primary); font-size: clamp(1.2rem, 1.8vw, 1.5rem); text-underline-offset: 0.25em; word-break: break-all; }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  interface Turnstile { reset(): void }
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
+  const status = document.querySelector<HTMLElement>('#contact-status');
+  const button = form?.querySelector('button');
+  if (form && status && button) {
+    const show = (state: 'sending' | 'sent' | 'error', text: string) => {
+      status.dataset['state'] = state;
+      status.textContent = text;
+    };
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      show('sending', 'Sending…');
+      try {
+        const response = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+        const result: unknown = await response.json();
+        if (typeof result !== 'object' || result === null) {throw new Error('Unexpected response.');}
+        if ('ok' in result && result.ok === true) {
+          form.reset();
+          show('sent', 'Thanks — your message is on its way. We’ll reply soon.');
+        } else {
+          // Keep the server's own wording.
+          show('error', 'error' in result && typeof result.error === 'string' ? result.error : 'Your message could not be sent.');
+        }
+      } catch {
+        show('error', 'Your message could not be sent. Check your connection and try again.');
+      } finally {
+        button.disabled = false;
+        // A Turnstile token is single-use; get a fresh one for the next attempt.
+        (window as Window & { turnstile?: Turnstile }).turnstile?.reset();
+      }
+    });
+  }
+</script>

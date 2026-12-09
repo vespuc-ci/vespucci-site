@@ -35,5 +35,7 @@ export default defineConfig({
     },
     { files: ["**/*.astro"], globals: { Astro: "readonly" } },
     { files: ["scripts/**", "*.config.ts", "*.config.mjs"], rules: { "no-console": "off" } },
+    // Worker logs land in Workers Logs; console is the logging API there.
+    { files: ["worker/**"], rules: { "no-console": "off" } },
   ],
 });

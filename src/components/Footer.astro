@@ -1,8 +1,7 @@
 ---
 import ship from '../assets/footer/ship.webp';
+import { studioEmail as email } from '../site';
 
-// The README's launch plan: contact is a mailto link. Confirm the inbox before shipping.
-const email = 'hello@vespuc.ci';
 const year = new Date().getFullYear();
 ---
 <footer style={`--art: url(${ship.src}); --ratio: ${ship.width} / ${ship.height}`}>
@@ -18,7 +17,7 @@ const year = new Date().getFullYear();
       <p class="label">Studio</p>
       <ul>
         <li><a href="/work">Work</a></li>
-        <li><a href={`mailto:${email}`}>Contact</a></li>
+        <li><a href="/contact">Contact</a></li>
       </ul>
     </nav>
 
@@ -105,7 +104,7 @@ const year = new Date().getFullYear();
 
   @media (max-width: 760px) {
     .field { flex-direction: column; gap: 1rem; }
-    /* Work is in the header and Contact is the CTA's email, so phones skip this column. */
+    /* Work and Contact are in the header, so phones skip this column. */
     .studio { display: none; }
     footer { --tuck: 0.5rem; }
     /* Keep the ship legible on phones: a fixed-height strip, sides cropped around it. */

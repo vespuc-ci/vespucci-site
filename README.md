@@ -12,7 +12,7 @@ This is a clean-slate rebuild. Only three things carry over: the motto, the sign
 - Plain CSS with custom properties and Astro scoped styles. No Tailwind.
 - Content: MDX in the repo, content collections with Zod schemas. No CMS.
 - Images go through `astro:assets`, so a missing file fails the build.
-- Hosting: Cloudflare Pages, deploying `main`. Contact at launch is a `mailto:` link.
+- Hosting: Cloudflare Pages, deploying `main`. The `/contact` form posts to a small Worker script (`worker/index.ts`) that checks Cloudflare Turnstile and mails the message through Email Service; `hello@vespuc.ci` stays listed as a `mailto:` link.
 
 ## Type safety
 

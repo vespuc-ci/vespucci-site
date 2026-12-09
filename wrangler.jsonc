@@ -2,9 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "vespucci-site",
   "compatibility_date": "2026-11-30",
-  // Assets-only Worker: no script, so every request is a free static-asset request.
+  // Pages are static assets (free requests). The script only runs when no asset matches,
+  // which in practice is the contact form's POST /api/contact.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
   },
@@ -12,7 +15,14 @@
   // workers.dev stays on so non-production branches get preview URLs.
   "workers_dev": true,
   "preview_urls": true,
-  // Required by `wrangler preview` (non-production branch builds). No vars or bindings,
-  // so Previews need no settings of their own.
-  "previews": {},
+  // Contact form mail goes out through Email Service. The sender must sit on an onboarded domain;
+  // CONTACT_TO must be a verified destination address. TURNSTILE_SECRET is a Worker secret.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["hello@vespuc.ci"] }],
+  "vars": { "CONTACT_TO": "REPLACE_WITH_VERIFIED_INBOX" },
+  // Required by `wrangler preview` (non-production branch builds). Vars and bindings are not
+  // inherited, so Previews repeat them (preview forms deliver real mail).
+  "previews": {
+    "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["hello@vespuc.ci"] }],
+    "vars": { "CONTACT_TO": "REPLACE_WITH_VERIFIED_INBOX" },
+  },
 }
